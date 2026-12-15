@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Laporan — MedTrack Mobile</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style type="text/tailwindcss">
+    body { font-family: 'Poppins', sans-serif; background-color: #E2E8F0; color: #0F172A; }
+    .mobile-shell { width: 100%; max-width: 412px; min-height: 100vh; background: #F8FAFC; margin: 0 auto; position: relative; display: flex; flex-direction: column; box-shadow: 0 20px 45px -15px rgba(15,23,42,0.2); }
+    .med-card { background: #FFF; border: 1px solid #E2E8F0; border-radius: 16px; }
+  </style>
+</head>
+<body>
+<div class="mobile-shell">
+  <header class="px-5 py-4 bg-white border-b border-slate-100 flex items-center justify-between sticky top-0 z-20">
+    <div>
+      <h2 class="text-base font-extrabold text-slate-900">Laporan &amp; Restock</h2>
+      <p class="text-[11px] text-slate-400">Rekap otomatis dari Google Sheets</p>
+    </div>
+    <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[10px] font-extrabold">Live Sync</span>
+  </header>
+
+  <div class="flex-1 px-5 py-4 space-y-4 pb-24">
+    <div class="med-card p-4 space-y-3">
+      <span class="text-xs font-bold text-slate-500">Total Pemasukan Tercatat</span>
+      <p id="repTotal" class="text-2xl font-extrabold text-slate-900">Rp 0</p>
+      <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-100">
+        <div class="bg-slate-50 rounded-xl p-2.5">
+          <span class="text-[10px] text-slate-400 block">Tunai</span>
+          <strong id="repTunai" class="text-xs font-extrabold text-slate-800">Rp 0</strong>
+        </div>
+        <div class="bg-teal-50/70 rounded-xl p-2.5">
+          <span class="text-[10px] text-teal-600 block">QRIS</span>
+          <strong id="repQris" class="text-xs font-extrabold text-teal-800">Rp 0</strong>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <h3 class="text-xs font-extrabold text-slate-800 mb-2">Rekomendasi Restock (Stok &le; 10)</h3>
+      <div id="restockContainer" class="space-y-2"></div>
+    </div>
+
+    <div>
+      <h3 class="text-xs font-extrabold text-slate-800 mb-2">Riwayat Nota Terbaru</h3>
+      <div id="notaContainer" class="space-y-2"></div>
+    </div>
+  </div>
+
+  <nav id="bottomNav" class="fixed bottom-0 w-full max-w-[412px] h-[68px] bg-white border-t border-slate-200 px-4 flex items-center justify-around z-30"></nav>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+  requireAuth();
+  renderBottomNav('laporan');
+
+  fetchSheetsData(true).then(data => {
+    const obat = data.obat || [];
+    const tx = [...(data.transaksi || [])].reverse();
+
+    let all = 0, tunai = 0, qris = 0;
+    tx.forEach(t => {
+      const nom = Number(t.total) || 0;
+      all += nom;
+      if (String(t.metode).toUpperCase().trim() === 'QRIS') qris += nom; else tunai += nom;
+    });
+
+    document.getElementById('repTotal').textContent = formatRupiah(all);
+    document.getElementById('repTunai').textContent = formatRupiah(tunai);
+    document.getElementById('repQris').textContent = formatRupiah(qris);
+
+    const low = obat.filter(o => Number(o.stok) <= 10);
+    document.getElementById('restockContainer').innerHTML = low.map(r => `
+      <div class="med-card px-3.5 py-2.5 flex items-center justify-between">
+        <div class="min-w-0 pr-2">
+          <p class="text-xs font-bold text-slate-800 truncate">${r.nama}</p>
+          <p class="text-[10px] text-slate-400">${r.rak}</p>
+        </div>
+        <span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 text-[10px] font-extrabold shrink-0">Sisa ${r.stok} ${r.satuan}</span>
+      </div>
+    `).join('');
+
+    document.getElementById('notaContainer').innerHTML = tx.slice(0, 15).map(t => `
+      <div class="med-card p-3 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span class="text-[11px] font-extrabold text-slate-900">${t.id_nota}</span>
+            <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9px] font-bold">${t.kasir}</span>
+          </div>
+          <p class="text-[10px] text-slate-500 truncate mt-0.5">${t.ringkasan_item}</p>
+        </div>
+        <div class="text-right shrink-0">
+          <strong class="text-xs font-extrabold text-teal-700 block">${formatRupiah(t.total)}</strong>
+          <span class="text-[9px] font-bold text-slate-400">${t.metode}</span>
+        </div>
+      </div>
+    `).join('');
+  });
+</script>
+</body>
+</html>

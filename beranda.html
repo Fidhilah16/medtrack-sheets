@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Beranda — MedTrack Mobile</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style type="text/tailwindcss">
+    body { font-family: 'Poppins', sans-serif; background-color: #E2E8F0; color: #0F172A; }
+    .mobile-shell { width: 100%; max-width: 412px; min-height: 100vh; background: #F8FAFC; margin: 0 auto; position: relative; display: flex; flex-direction: column; box-shadow: 0 20px 45px -15px rgba(15,23,42,0.2); }
+    .med-card { background: #FFF; border: 1px solid #E2E8F0; border-radius: 16px; }
+  </style>
+</head>
+<body>
+<div class="mobile-shell">
+  <header id="appHeader" class="px-5 py-3.5 bg-white border-b border-slate-100 flex items-center justify-between gap-3"></header>
+
+  <div class="flex-1 px-5 py-4 space-y-4 pb-24">
+    <div class="grid grid-cols-2 gap-3">
+      <div class="med-card p-4">
+        <span class="text-[11px] font-semibold text-slate-500">Total Omzet</span>
+        <p id="omzetText" class="text-[15px] font-extrabold text-slate-900 mt-1">Memuat...</p>
+        <p class="text-[10px] font-semibold text-emerald-600 mt-1"><i class="fa-solid fa-cloud-arrow-up mr-1"></i>Sync Google Sheets</p>
+      </div>
+      <div class="med-card p-4">
+        <span class="text-[11px] font-semibold text-slate-500">Total Transaksi</span>
+        <p id="notaText" class="text-[15px] font-extrabold text-slate-900 mt-1">... Nota</p>
+        <p id="kasirSubText" class="text-[10px] font-medium text-slate-400 mt-1">Kasir aktif</p>
+      </div>
+    </div>
+
+    <div class="bg-gradient-to-r from-teal-600 to-teal-700 rounded-2xl p-4 text-white shadow-md">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-teal-100">Kasir Kilat</span>
+          <h3 class="text-base font-extrabold">Layani Pembeli Sekarang</h3>
+        </div>
+        <img src="https://cdn-icons-png.flaticon.com/512/3144/3144456.png" class="w-8 h-8 brightness-0 invert" />
+      </div>
+      <a href="kasir.html" class="w-full h-11 bg-white text-teal-700 text-xs font-extrabold rounded-xl flex items-center justify-center gap-2">
+        <i class="fa-solid fa-plus"></i> Catat Penjualan Baru
+      </a>
+    </div>
+
+    <a href="stok.html?filter=expired" class="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <div>
+          <span id="expiredText" class="text-xs font-extrabold text-rose-700 block">Mengecek rak...</span>
+          <p class="text-[11px] text-rose-600">Masa berlaku &lt; 30 hari · Tap cek rak</p>
+        </div>
+      </div>
+      <i class="fa-solid fa-chevron-right text-rose-400 text-xs"></i>
+    </a>
+
+    <div>
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-xs font-extrabold text-slate-800">Aktivitas Terakhir</h3>
+        <a href="laporan.html" class="text-[11px] font-bold text-teal-600">Semua Nota</a>
+      </div>
+      <div id="recentTxList" class="space-y-2"></div>
+    </div>
+  </div>
+
+  <nav id="bottomNav" class="fixed bottom-0 w-full max-w-[412px] h-[68px] bg-white border-t border-slate-200 px-4 flex items-center justify-around z-30"></nav>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+  const user = requireAuth();
+  renderTopHeader(user);
+  renderBottomNav('beranda');
+  document.getElementById('kasirSubText').textContent = 'Kasir: ' + user.nama_profil;
+
+  fetchSheetsData(true).then(data => {
+    const obat = data.obat || [];
+    const tx = data.transaksi || [];
+
+    const totalOmzet = tx.reduce((s, item) => s + (Number(item.total) || 0), 0);
+    document.getElementById('omzetText').textContent = formatRupiah(totalOmzet);
+    document.getElementById('notaText').textContent = tx.length + ' Nota';
+
+    const today = new Date();
+    let expCount = 0;
+    obat.forEach(o => {
+      if (o.tgl_expired) {
+        const ed = new Date(String(o.tgl_expired).substring(0, 10));
+        if (Math.ceil((ed - today) / 86400000) <= 30) expCount++;
+      }
+    });
+    document.getElementById('expiredText').textContent = expCount + ' Obat Hampir Expired';
+
+    const latest = [...tx].reverse().slice(0, 3);
+    document.getElementById('recentTxList').innerHTML = latest.map(t => `
+      <div class="med-card p-3 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <p class="text-[11px] font-extrabold text-slate-900">${t.id_nota} · <span class="text-teal-700">${t.kasir}</span></p>
+          <p class="text-[10px] text-slate-500 truncate">${t.ringkasan_item}</p>
+        </div>
+        <strong class="text-xs font-extrabold text-slate-900 shrink-0">${formatRupiah(t.total)}</strong>
+      </div>
+    `).join('');
+  });
+</script>
+</body>
+</html>

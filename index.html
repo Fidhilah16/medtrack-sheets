@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>MedTrack Mobile — Toko Obat Syifa</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style type="text/tailwindcss">
+      body {
+        font-family: "Poppins", sans-serif;
+        background-color: #e2e8f0;
+        color: #0f172a;
+      }
+      .mobile-shell {
+        width: 100%;
+        max-width: 412px;
+        min-height: 100vh;
+        background: #fff;
+        margin: 0 auto;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 20px 45px -15px rgba(15, 23, 42, 0.2);
+        overflow: hidden;
+      }
+      .med-card {
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="mobile-shell justify-between px-6 py-7">
+      <!-- Brand Header -->
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div
+            class="w-10 h-10 rounded-xl bg-teal-600 flex items-center justify-center shadow-sm"
+          >
+            <img
+              src="https://cdn-icons-png.flaticon.com/512/4320/4320371.png"
+              alt="Logo"
+              class="w-5 h-5 brightness-0 invert"
+            />
+          </div>
+          <div>
+            <span
+              class="text-base font-extrabold text-slate-900 block leading-none"
+              >MedTrack</span
+            >
+            <span class="text-[10px] font-semibold text-teal-600"
+              >Google Sheets Cloud POS</span
+            >
+          </div>
+        </div>
+        <span
+          class="text-[10px] font-bold text-teal-700 bg-teal-50 border border-teal-200 px-2.5 py-1 rounded-full"
+          >v1.0 Cloud</span
+        >
+      </div>
+
+      <!-- Hero Illustration -->
+      <div class="text-center my-4">
+        <div
+          class="w-24 h-24 mx-auto rounded-3xl bg-gradient-to-b from-teal-50 to-sky-50 border border-teal-100 flex items-center justify-center p-3.5 mb-3.5"
+        >
+          <img
+            src="https://cdn-icons-png.flaticon.com/512/4320/4320371.png"
+            alt="Toko Obat"
+            class="w-full h-full object-contain"
+          />
+        </div>
+        <h1 class="text-xl font-extrabold text-slate-900 leading-snug">
+          Kelola Stok &amp; Kasir<br />Toko Obat Tanpa Ribet
+        </h1>
+        <p class="text-xs text-slate-500 mt-1">
+          Pilih profil &amp; masukkan 4-digit PIN akses
+        </p>
+      </div>
+
+      <!-- 3 User Cards -->
+      <div id="userListContainer" class="space-y-2.5"></div>
+
+      <!-- Bottom Sheet PIN Modal -->
+      <div
+        id="pinModal"
+        class="hidden absolute inset-0 bg-slate-900/55 backdrop-blur-[1px] z-40 flex items-end"
+      >
+        <div class="w-full bg-white rounded-t-3xl p-5 space-y-4 shadow-2xl">
+          <div class="w-10 h-1 bg-slate-300 rounded-full mx-auto"></div>
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <img
+                id="modalAvatar"
+                src=""
+                alt="User"
+                class="w-10 h-10 rounded-full bg-teal-50 border border-teal-200 object-contain"
+              />
+              <div>
+                <span
+                  class="text-[10px] font-bold uppercase tracking-wider text-teal-600 block"
+                  >Validasi Akses</span
+                >
+                <h3
+                  id="modalUserName"
+                  class="text-xs font-extrabold text-slate-900"
+                >
+                  Nama Pengguna
+                </h3>
+              </div>
+            </div>
+            <button
+              type="button"
+              onclick="closePinModal()"
+              class="w-8 h-8 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer"
+            >
+              <i class="fa-solid fa-xmark text-xs"></i>
+            </button>
+          </div>
+
+          <div class="py-1 text-center">
+            <p
+              id="pinStatusText"
+              class="text-[11px] font-semibold text-slate-500 mb-3"
+            >
+              Masukkan 4-Digit PIN
+              <strong id="modalProfilLabel" class="text-slate-800"></strong>
+            </p>
+            <div class="flex items-center justify-center gap-3.5" id="pinDots">
+              <span
+                class="w-3.5 h-3.5 rounded-full border-2 border-slate-300 transition"
+              ></span>
+              <span
+                class="w-3.5 h-3.5 rounded-full border-2 border-slate-300 transition"
+              ></span>
+              <span
+                class="w-3.5 h-3.5 rounded-full border-2 border-slate-300 transition"
+              ></span>
+              <span
+                class="w-3.5 h-3.5 rounded-full border-2 border-slate-300 transition"
+              ></span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 pt-1" id="numpadGrid"></div>
+        </div>
+      </div>
+    </div>
+
+    <script src="assets/app.js"></script>
+    <script>
+      let selectedUser = null;
+      let currentPin = "";
+
+      // Render daftar 3 profil
+      document.getElementById("userListContainer").innerHTML = Object.values(
+        USERS_DB,
+      )
+        .map(
+          (u) => `
+    <button type="button" onclick="openPinModal('${u.key}')"
+      class="w-full text-left med-card p-3.5 flex items-center justify-between hover:border-teal-500 active:scale-[0.99] transition cursor-pointer">
+      <div class="flex items-center gap-3">
+        <img src="${u.avatar}" alt="${u.nama_profil}" class="w-11 h-11 rounded-full bg-slate-50 p-0.5 border border-slate-200 object-contain" />
+        <div>
+          <h2 class="text-xs font-extrabold text-slate-900">${u.nama_lengkap}</h2>
+          <p class="text-[11px] font-medium text-slate-400 mt-0.5">${u.role}</p>
+          <span class="inline-block mt-1 px-2 py-0.5 rounded-md border text-[9px] font-bold ${u.badge_color}">
+            Profil: ${u.nama_profil}
+          </span>
+        </div>
+      </div>
+      <div class="w-8 h-8 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center">
+        <i class="fa-solid fa-lock text-xs"></i>
+      </div>
+    </button>
+  `,
+        )
+        .join("");
+
+      // Render Numpad
+      const keys = [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "Reset",
+        "0",
+        "Del",
+      ];
+      document.getElementById("numpadGrid").innerHTML = keys
+        .map((k) => {
+          if (k === "Reset")
+            return `<button type="button" onclick="clearPin()" class="h-12 rounded-xl bg-slate-100 text-xs font-bold text-slate-500 cursor-pointer">Reset</button>`;
+          if (k === "Del")
+            return `<button type="button" onclick="backspacePin()" class="h-12 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-delete-left text-sm"></i></button>`;
+          return `<button type="button" onclick="pressDigit('${k}')" class="h-12 rounded-xl bg-slate-50 hover:bg-teal-50 active:bg-teal-100 border border-slate-200/80 text-base font-extrabold text-slate-800 cursor-pointer transition">${k}</button>`;
+        })
+        .join("");
+
+      function openPinModal(key) {
+        selectedUser = USERS_DB[key];
+        currentPin = "";
+        document.getElementById("modalUserName").textContent =
+          selectedUser.nama_lengkap;
+        document.getElementById("modalProfilLabel").textContent =
+          selectedUser.nama_profil;
+        document.getElementById("modalAvatar").src = selectedUser.avatar;
+        document.getElementById("pinStatusText").className =
+          "text-[11px] font-semibold text-slate-500 mb-3";
+        document.getElementById("pinStatusText").innerHTML =
+          `Masukkan 4-Digit PIN <strong class="text-slate-800">${selectedUser.nama_profil}</strong>`;
+        updatePinDots();
+        document.getElementById("pinModal").classList.remove("hidden");
+      }
+
+      function closePinModal() {
+        document.getElementById("pinModal").classList.add("hidden");
+      }
+
+      function pressDigit(d) {
+        if (currentPin.length >= 4) return;
+        currentPin += d;
+        updatePinDots();
+
+        if (currentPin.length === 4) {
+          setTimeout(() => {
+            if (currentPin === selectedUser.pin) {
+              localStorage.setItem(
+                "medtrack_user",
+                JSON.stringify(selectedUser),
+              );
+              window.location.href = "beranda.html";
+            } else {
+              document.getElementById("pinStatusText").className =
+                "text-[11px] font-bold text-rose-600 mb-3";
+              document.getElementById("pinStatusText").textContent =
+                `PIN salah untuk ${selectedUser.nama_profil}! Coba lagi.`;
+              currentPin = "";
+              updatePinDots();
+            }
+          }, 140);
+        }
+      }
+
+      function backspacePin() {
+        currentPin = currentPin.slice(0, -1);
+        updatePinDots();
+      }
+      function clearPin() {
+        currentPin = "";
+        updatePinDots();
+      }
+
+      function updatePinDots() {
+        document.querySelectorAll("#pinDots span").forEach((dot, i) => {
+          dot.className =
+            i < currentPin.length
+              ? "w-3.5 h-3.5 rounded-full bg-teal-600 border-2 border-teal-600 scale-110 transition"
+              : "w-3.5 h-3.5 rounded-full border-2 border-slate-300 transition";
+        });
+      }
+    </script>
+  </body>
+</html>
