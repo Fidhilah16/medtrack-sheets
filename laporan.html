@@ -8,31 +8,35 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
   <style type="text/tailwindcss">
-    body { font-family: 'Poppins', sans-serif; background-color: #E2E8F0; color: #0F172A; }
-    .mobile-shell { width: 100%; max-width: 412px; min-height: 100vh; background: #F8FAFC; margin: 0 auto; position: relative; display: flex; flex-direction: column; }
-    .med-card { background: #FFF; border: 1px solid #E2E8F0; border-radius: 16px; }
+    html, body { height: 100%; margin: 0; overflow: hidden; font-family: 'Poppins', sans-serif; background-color: #E2E8F0; color: #0F172A; }
+    .mobile-shell { width: 100%; max-width: 412px; height: 100vh; height: 100dvh; background: #F8FAFC; margin: 0 auto; position: relative; display: flex; flex-direction: column; overflow: hidden; }
+    .med-card { background: #FFF; border: 1px solid #E2E8F0; border-radius: 14px; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
 <body>
 <div class="mobile-shell">
-  <header class="px-5 py-4 bg-white border-b border-slate-100 flex items-center justify-between sticky top-0 z-20">
+  <!-- Header Tetap di Atas -->
+  <header class="shrink-0 px-5 py-3.5 bg-white border-b border-slate-100 flex items-center justify-between z-20">
     <div>
-      <h2 class="text-base font-extrabold text-slate-900">Laporan &amp; Restock</h2>
+      <h2 class="text-sm font-extrabold text-slate-900">Laporan &amp; Restock</h2>
       <p class="text-[11px] text-slate-400">Rekap otomatis dari Google Sheets</p>
     </div>
     <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[10px] font-extrabold">Live Sync</span>
   </header>
 
-  <div class="flex-1 px-5 py-4 space-y-4 pb-24">
-    <div class="med-card p-4 space-y-3">
+  <!-- Area Scroll Laporan -->
+  <main class="flex-1 overflow-y-auto no-scrollbar px-5 py-3.5 space-y-3.5">
+    <div class="med-card p-3.5 space-y-2.5">
       <span class="text-xs font-bold text-slate-500">Total Pemasukan Tercatat</span>
-      <p id="repTotal" class="text-2xl font-extrabold text-slate-900">Rp 0</p>
-      <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-100">
-        <div class="bg-slate-50 rounded-xl p-2.5">
+      <p id="repTotal" class="text-xl font-extrabold text-slate-900">Rp 0</p>
+      <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
+        <div class="bg-slate-50 rounded-xl p-2">
           <span class="text-[10px] text-slate-400 block">Tunai</span>
           <strong id="repTunai" class="text-xs font-extrabold text-slate-800">Rp 0</strong>
         </div>
-        <div class="bg-teal-50/70 rounded-xl p-2.5">
+        <div class="bg-teal-50/70 rounded-xl p-2">
           <span class="text-[10px] text-teal-600 block">QRIS</span>
           <strong id="repQris" class="text-xs font-extrabold text-teal-800">Rp 0</strong>
         </div>
@@ -40,17 +44,18 @@
     </div>
 
     <div>
-      <h3 class="text-xs font-extrabold text-slate-800 mb-2">Rekomendasi Restock (Stok &le; 10)</h3>
-      <div id="restockContainer" class="space-y-2"></div>
+      <h3 class="text-xs font-extrabold text-slate-800 mb-1.5">Rekomendasi Restock (Stok &le; 10)</h3>
+      <div id="restockContainer" class="space-y-1.5"></div>
     </div>
 
     <div>
-      <h3 class="text-xs font-extrabold text-slate-800 mb-2">Riwayat Nota Terbaru</h3>
-      <div id="notaContainer" class="space-y-2"></div>
+      <h3 class="text-xs font-extrabold text-slate-800 mb-1.5">Riwayat Nota Terbaru</h3>
+      <div id="notaContainer" class="space-y-1.5"></div>
     </div>
-  </div>
+  </main>
 
-  <nav id="bottomNav" class="fixed bottom-0 w-full max-w-[412px] h-[68px] bg-white border-t border-slate-200 px-4 flex items-center justify-around z-30"></nav>
+  <!-- Bottom Nav Tetap di Bawah -->
+  <nav id="bottomNav" class="shrink-0 h-[64px] bg-white border-t border-slate-200 px-4 flex items-center justify-around z-30"></nav>
 </div>
 
 <script src="assets/app.js"></script>

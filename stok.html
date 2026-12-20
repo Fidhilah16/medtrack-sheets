@@ -8,42 +8,46 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
   <style type="text/tailwindcss">
-    body { font-family: 'Poppins', sans-serif; background-color: #E2E8F0; color: #0F172A; }
-    .mobile-shell { width: 100%; max-width: 412px; min-height: 100vh; background: #F8FAFC; margin: 0 auto; position: relative; display: flex; flex-direction: column; }
+    html, body { height: 100%; margin: 0; overflow: hidden; font-family: 'Poppins', sans-serif; background-color: #E2E8F0; color: #0F172A; }
+    .mobile-shell { width: 100%; max-width: 412px; height: 100vh; height: 100dvh; background: #F8FAFC; margin: 0 auto; position: relative; display: flex; flex-direction: column; overflow: hidden; }
     .med-card { background: #FFF; border: 1px solid #E2E8F0; border-radius: 14px; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
 <body>
 <div class="mobile-shell">
-  <header class="px-5 pt-4 pb-3 bg-white border-b border-slate-100 sticky top-0 z-20 space-y-2.5">
+  <!-- Header, Search & Filter Tetap di Atas -->
+  <header class="shrink-0 px-5 pt-3.5 pb-2.5 bg-white border-b border-slate-100 z-20 space-y-2">
     <div class="flex items-center justify-between">
       <div>
-        <h2 class="text-base font-extrabold text-slate-900">Stok &amp; Kedaluwarsa</h2>
+        <h2 class="text-sm font-extrabold text-slate-900">Stok &amp; Kedaluwarsa</h2>
         <p id="stokSubtitle" class="text-[11px] text-slate-400">Memuat inventaris...</p>
       </div>
-      <button type="button" onclick="document.getElementById('modalTambah').classList.remove('hidden')" class="px-3 py-2 rounded-xl bg-teal-600 text-white text-[11px] font-bold flex items-center gap-1.5 cursor-pointer">
+      <button type="button" onclick="document.getElementById('modalTambah').classList.remove('hidden')" class="px-3 py-1.5 rounded-xl bg-teal-600 text-white text-[11px] font-bold flex items-center gap-1.5 cursor-pointer">
         <i class="fa-solid fa-plus"></i> Stok Masuk
       </button>
     </div>
 
     <div class="relative">
       <input type="text" id="searchStok" oninput="onSearchStok()" placeholder="Cari nama obat, rak, atau supplier..."
-        class="w-full h-10 bg-slate-100 border border-slate-200 rounded-xl pl-8 pr-4 text-xs font-medium focus:outline-none focus:border-teal-600 focus:bg-white" />
+        class="w-full h-9 bg-slate-100 border border-slate-200 rounded-xl pl-8 pr-4 text-xs font-medium focus:outline-none focus:border-teal-600 focus:bg-white" />
       <i class="fa-solid fa-magnifying-glass text-slate-400 text-[11px] absolute left-3 top-1/2 -translate-y-1/2"></i>
     </div>
 
     <div class="flex items-center gap-2">
-      <button id="btnAll" onclick="setFilter('all')" class="px-3 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer">Semua</button>
-      <button id="btnExp" onclick="setFilter('expired')" class="px-3 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer">Hampir Expired</button>
-      <button id="btnLow" onclick="setFilter('low')" class="px-3 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer">Stok Menipis</button>
+      <button id="btnAll" onclick="setFilter('all')" class="px-3 py-1 rounded-xl text-[11px] font-bold cursor-pointer">Semua</button>
+      <button id="btnExp" onclick="setFilter('expired')" class="px-3 py-1 rounded-xl text-[11px] font-bold cursor-pointer">Hampir Expired</button>
+      <button id="btnLow" onclick="setFilter('low')" class="px-3 py-1 rounded-xl text-[11px] font-bold cursor-pointer">Stok Menipis</button>
     </div>
   </header>
 
-  <div id="stokListContainer" class="flex-1 px-5 py-3.5 space-y-2 pb-24"></div>
+  <!-- Area Scroll Daftar Stok -->
+  <main id="stokListContainer" class="flex-1 overflow-y-auto no-scrollbar px-5 py-3 space-y-2"></main>
 
   <!-- Modal Tambah Stok -->
-  <div id="modalTambah" class="hidden fixed inset-0 bg-slate-900/60 z-40 flex items-end justify-center">
-    <div class="w-full max-w-[412px] bg-white rounded-t-3xl p-5 space-y-3">
+  <div id="modalTambah" class="hidden absolute inset-0 bg-slate-900/60 z-40 flex items-end justify-center">
+    <div class="w-full bg-white rounded-t-3xl p-5 space-y-3">
       <div class="flex items-center justify-between">
         <h3 class="text-sm font-extrabold text-slate-900">Input Stok Obat Baru</h3>
         <button type="button" onclick="document.getElementById('modalTambah').classList.add('hidden')" class="text-xs font-bold text-slate-400 cursor-pointer">Tutup</button>
@@ -80,7 +84,8 @@
     </div>
   </div>
 
-  <nav id="bottomNav" class="fixed bottom-0 w-full max-w-[412px] h-[68px] bg-white border-t border-slate-200 px-4 flex items-center justify-around z-30"></nav>
+  <!-- Bottom Nav Tetap di Bawah -->
+  <nav id="bottomNav" class="shrink-0 h-[64px] bg-white border-t border-slate-200 px-4 flex items-center justify-around z-30"></nav>
 </div>
 
 <script src="assets/app.js"></script>
@@ -118,9 +123,9 @@
 
   function setFilter(f) {
     activeFilter = f;
-    document.getElementById('btnAll').className = `px-3 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer ${f==='all' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'}`;
-    document.getElementById('btnExp').className = `px-3 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer ${f==='expired' ? 'bg-rose-600 text-white' : 'bg-slate-100 text-slate-600'}`;
-    document.getElementById('btnLow').className = `px-3 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer ${f==='low' ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-600'}`;
+    document.getElementById('btnAll').className = `px-3 py-1 rounded-xl text-[11px] font-bold cursor-pointer ${f==='all' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'}`;
+    document.getElementById('btnExp').className = `px-3 py-1 rounded-xl text-[11px] font-bold cursor-pointer ${f==='expired' ? 'bg-rose-600 text-white' : 'bg-slate-100 text-slate-600'}`;
+    document.getElementById('btnLow').className = `px-3 py-1 rounded-xl text-[11px] font-bold cursor-pointer ${f==='low' ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-600'}`;
 
     const q = document.getElementById('searchStok').value.trim().toLowerCase();
     const today = new Date();
@@ -168,7 +173,7 @@
     }).join('');
 
     if (matched.length > MAX_RENDER) {
-      html += `<p class="text-center text-[11px] text-slate-400 pt-2">Menampilkan 20 teratas. Gunakan kolom cari untuk melihat item lainnya.</p>`;
+      html += `<p class="text-center text-[11px] text-slate-400 py-2">Menampilkan 20 teratas. Gunakan kolom cari untuk melihat item lainnya.</p>`;
     }
 
     document.getElementById('stokListContainer').innerHTML = html || '<div class="med-card p-6 text-center text-xs text-slate-400">Tidak ada obat pada kategori ini.</div>';
