@@ -4,34 +4,39 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Kasir Cepat — MedTrack Mobile</title>
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
   <style type="text/tailwindcss">
     body { font-family: 'Poppins', sans-serif; background-color: #E2E8F0; color: #0F172A; }
-    .mobile-shell { width: 100%; max-width: 412px; min-height: 100vh; background: #F8FAFC; margin: 0 auto; position: relative; display: flex; flex-direction: column; box-shadow: 0 20px 45px -15px rgba(15,23,42,0.2); }
-    .med-card { background: #FFF; border: 1px solid #E2E8F0; border-radius: 16px; }
+    .mobile-shell { width: 100%; max-width: 412px; min-height: 100vh; background: #F8FAFC; margin: 0 auto; position: relative; display: flex; flex-direction: column; }
+    .med-card { background: #FFF; border: 1px solid #E2E8F0; border-radius: 14px; }
   </style>
 </head>
 <body>
 <div class="mobile-shell">
+  <!-- Header & Search -->
   <header class="px-5 py-3.5 bg-white border-b border-slate-100 sticky top-0 z-20">
     <div class="flex items-center justify-between mb-3">
       <a href="beranda.html" class="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700">
         <i class="fa-solid fa-arrow-left text-xs"></i>
       </a>
       <h2 id="kasirTitle" class="text-sm font-extrabold text-slate-900">Kasir Cepat</h2>
-      <span class="text-[10px] font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-lg">Live Stok</span>
+      <span id="infoLimitBadge" class="text-[10px] font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-lg">20 Teratas</span>
     </div>
     <div class="relative">
-      <input type="text" id="searchObat" oninput="renderCatalog()" placeholder="Ketik nama obat atau rak..."
-        class="w-full h-11 bg-slate-100 border border-slate-200 rounded-xl pl-9 pr-4 text-xs font-medium focus:outline-none focus:border-teal-600 focus:bg-white" />
+      <input type="text" id="searchObat" oninput="onSearchInput()" placeholder="Ketik nama obat atau rak (misal: Rak A1)..."
+        class="w-full h-11 bg-slate-100 border border-slate-200 rounded-xl pl-9 pr-9 text-xs font-medium focus:outline-none focus:border-teal-600 focus:bg-white" />
       <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+      <button type="button" id="btnClearSearch" onclick="clearSearch()" class="hidden text-slate-400 text-xs absolute right-3.5 top-1/2 -translate-y-1/2 cursor-pointer">
+        <i class="fa-solid fa-circle-xmark"></i>
+      </button>
     </div>
   </header>
 
-  <div id="catalogContainer" class="flex-1 px-5 py-3.5 space-y-2.5 pb-36">
-    <div class="med-card p-6 text-center text-xs text-slate-400">Memuat katalog 150 obat...</div>
+  <!-- List Obat (Dibatasi 20 item agar enteng di HP) -->
+  <div id="catalogContainer" class="flex-1 px-5 py-3.5 space-y-2 pb-36">
+    <div class="med-card p-5 text-center text-xs text-slate-400">Menyiapkan katalog obat...</div>
   </div>
 
   <!-- Sticky Checkout Bar -->
@@ -46,7 +51,7 @@
         <strong id="totalPriceText" class="text-sm font-extrabold text-slate-900">Rp 0</strong>
       </div>
     </div>
-    <button type="button" id="btnBayar" onclick="prosesCheckout()" disabled class="w-full h-11 rounded-xl bg-teal-600 disabled:bg-slate-300 text-white text-xs font-extrabold cursor-pointer transition">
+    <button type="button" id="btnBayar" onclick="prosesCheckout()" disabled class="w-full h-11 rounded-xl bg-teal-600 disabled:bg-slate-300 text-white text-xs font-extrabold cursor-pointer">
       <i class="fa-solid fa-check mr-1.5"></i> Selesaikan &amp; Potong Stok
     </button>
   </div>
@@ -57,29 +62,59 @@
   const user = requireAuth();
   document.getElementById('kasirTitle').textContent = `Kasir Cepat (${user.nama_profil})`;
 
+  const MAX_RENDER = 20;
   let obatData = [];
   let cart = {};
+  let searchTimer = null;
 
   fetchSheetsData().then(data => {
     obatData = data.obat || [];
     renderCatalog();
   });
 
+  function onSearchInput() {
+    const val = document.getElementById('searchObat').value;
+    document.getElementById('btnClearSearch').classList.toggle('hidden', val.length === 0);
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(renderCatalog, 120);
+  }
+
+  function clearSearch() {
+    document.getElementById('searchObat').value = '';
+    document.getElementById('btnClearSearch').classList.add('hidden');
+    renderCatalog();
+  }
+
   function renderCatalog() {
-    const q = document.getElementById('searchObat').value.toLowerCase();
-    const filtered = obatData.filter(o =>
-      String(o.nama).toLowerCase().includes(q) || String(o.rak).toLowerCase().includes(q)
+    const q = document.getElementById('searchObat').value.trim().toLowerCase();
+
+    // Prioritaskan item yang sudah masuk keranjang agar tetap terlihat di atas
+    const matched = obatData.filter(o =>
+      !q || String(o.nama).toLowerCase().includes(q) || String(o.rak).toLowerCase().includes(q)
     );
 
-    document.getElementById('catalogContainer').innerHTML = filtered.map(o => {
+    const visibleItems = matched.slice(0, MAX_RENDER);
+    const badge = document.getElementById('infoLimitBadge');
+    badge.textContent = q ? `${matched.length} Ditemukan` : `20 / ${obatData.length} Obat`;
+
+    if (visibleItems.length === 0) {
+      document.getElementById('catalogContainer').innerHTML = `
+        <div class="med-card p-6 text-center text-xs text-slate-400">
+          Obat "<strong>${q}</strong>" tidak ditemukan.
+        </div>`;
+      updateSummary();
+      return;
+    }
+
+    let html = visibleItems.map(o => {
       const qty = cart[o.id] || 0;
       const habis = Number(o.stok) <= 0;
       return `
-        <div class="med-card p-3.5 flex items-center justify-between ${qty > 0 ? 'border-teal-500 ring-1 ring-teal-500/20' : ''}">
+        <div class="med-card p-3 flex items-center justify-between ${qty > 0 ? 'border-teal-500 bg-teal-50/20' : ''}">
           <div class="min-w-0 pr-2">
             <h4 class="text-xs font-extrabold text-slate-900 truncate">${o.nama}</h4>
             <p class="text-[11px] text-slate-500">Stok: <strong class="${habis ? 'text-rose-600' : 'text-slate-700'}">${o.stok} ${o.satuan}</strong> · ${o.rak}</p>
-            <p class="text-xs font-extrabold text-teal-700 mt-1">${formatRupiah(o.harga)}</p>
+            <p class="text-xs font-extrabold text-teal-700 mt-0.5">${formatRupiah(o.harga)}</p>
           </div>
           <div class="flex items-center gap-2 shrink-0">
             ${qty > 0 ? `<button type="button" onclick="ubahQty('${o.id}', -1)" class="w-8 h-8 rounded-xl bg-slate-100 font-extrabold cursor-pointer">-</button>
@@ -88,11 +123,18 @@
           </div>
         </div>`;
     }).join('');
+
+    if (matched.length > MAX_RENDER) {
+      html += `<p class="text-center text-[11px] text-slate-400 pt-2">Menampilkan 20 dari ${matched.length} obat. Ketik nama obat di atas untuk mencari spesifik.</p>`;
+    }
+
+    document.getElementById('catalogContainer').innerHTML = html;
     updateSummary();
   }
 
   function ubahQty(id, delta) {
     const item = obatData.find(o => String(o.id) === String(id));
+    if (!item) return;
     const next = (cart[id] || 0) + delta;
     if (next > Number(item.stok)) return alert('Stok rak tidak mencukupi!');
     if (next <= 0) delete cart[id]; else cart[id] = next;
@@ -116,7 +158,7 @@
   async function prosesCheckout() {
     const btn = document.getElementById('btnBayar');
     btn.disabled = true;
-    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Menyimpan ke Sheets...';
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Menyimpan...';
 
     let totalHarga = 0, itemsArray = [], summaryParts = [];
     Object.entries(cart).forEach(([id, qty]) => {

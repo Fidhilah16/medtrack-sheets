@@ -4,27 +4,34 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Stok & Expired — MedTrack Mobile</title>
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
   <style type="text/tailwindcss">
     body { font-family: 'Poppins', sans-serif; background-color: #E2E8F0; color: #0F172A; }
-    .mobile-shell { width: 100%; max-width: 412px; min-height: 100vh; background: #F8FAFC; margin: 0 auto; position: relative; display: flex; flex-direction: column; box-shadow: 0 20px 45px -15px rgba(15,23,42,0.2); }
-    .med-card { background: #FFF; border: 1px solid #E2E8F0; border-radius: 16px; }
+    .mobile-shell { width: 100%; max-width: 412px; min-height: 100vh; background: #F8FAFC; margin: 0 auto; position: relative; display: flex; flex-direction: column; }
+    .med-card { background: #FFF; border: 1px solid #E2E8F0; border-radius: 14px; }
   </style>
 </head>
 <body>
 <div class="mobile-shell">
-  <header class="px-5 pt-4 pb-3 bg-white border-b border-slate-100 sticky top-0 z-20">
-    <div class="flex items-center justify-between mb-3">
+  <header class="px-5 pt-4 pb-3 bg-white border-b border-slate-100 sticky top-0 z-20 space-y-2.5">
+    <div class="flex items-center justify-between">
       <div>
         <h2 class="text-base font-extrabold text-slate-900">Stok &amp; Kedaluwarsa</h2>
         <p id="stokSubtitle" class="text-[11px] text-slate-400">Memuat inventaris...</p>
       </div>
-      <button type="button" onclick="document.getElementById('modalTambah').classList.remove('hidden')" class="px-3 py-2 rounded-xl bg-teal-600 text-white text-[11px] font-bold flex items-center gap-1.5 cursor-pointer shadow-xs">
+      <button type="button" onclick="document.getElementById('modalTambah').classList.remove('hidden')" class="px-3 py-2 rounded-xl bg-teal-600 text-white text-[11px] font-bold flex items-center gap-1.5 cursor-pointer">
         <i class="fa-solid fa-plus"></i> Stok Masuk
       </button>
     </div>
+
+    <div class="relative">
+      <input type="text" id="searchStok" oninput="onSearchStok()" placeholder="Cari nama obat, rak, atau supplier..."
+        class="w-full h-10 bg-slate-100 border border-slate-200 rounded-xl pl-8 pr-4 text-xs font-medium focus:outline-none focus:border-teal-600 focus:bg-white" />
+      <i class="fa-solid fa-magnifying-glass text-slate-400 text-[11px] absolute left-3 top-1/2 -translate-y-1/2"></i>
+    </div>
+
     <div class="flex items-center gap-2">
       <button id="btnAll" onclick="setFilter('all')" class="px-3 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer">Semua</button>
       <button id="btnExp" onclick="setFilter('expired')" class="px-3 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer">Hampir Expired</button>
@@ -32,17 +39,17 @@
     </div>
   </header>
 
-  <div id="stokListContainer" class="flex-1 px-5 py-3.5 space-y-2.5 pb-24"></div>
+  <div id="stokListContainer" class="flex-1 px-5 py-3.5 space-y-2 pb-24"></div>
 
   <!-- Modal Tambah Stok -->
-  <div id="modalTambah" class="hidden fixed inset-0 bg-slate-900/50 z-40 flex items-end justify-center">
-    <div class="w-full max-w-[412px] bg-white rounded-t-3xl p-5 space-y-3 shadow-xl">
+  <div id="modalTambah" class="hidden fixed inset-0 bg-slate-900/60 z-40 flex items-end justify-center">
+    <div class="w-full max-w-[412px] bg-white rounded-t-3xl p-5 space-y-3">
       <div class="flex items-center justify-between">
         <h3 class="text-sm font-extrabold text-slate-900">Input Stok Obat Baru</h3>
         <button type="button" onclick="document.getElementById('modalTambah').classList.add('hidden')" class="text-xs font-bold text-slate-400 cursor-pointer">Tutup</button>
       </div>
       <div class="space-y-2.5 text-xs">
-        <input type="text" id="inNama" placeholder="Nama Obat & Dosis (misal: Sanmol 500mg)" class="w-full h-10 bg-slate-50 border border-slate-200 rounded-xl px-3" />
+        <input type="text" id="inNama" placeholder="Nama Obat & Dosis (misal: Madu Habbatussauda)" class="w-full h-10 bg-slate-50 border border-slate-200 rounded-xl px-3" />
         <div class="grid grid-cols-2 gap-2">
           <input type="number" id="inStok" placeholder="Jumlah Stok" class="w-full h-10 bg-slate-50 border border-slate-200 rounded-xl px-3" />
           <select id="inSatuan" class="w-full h-10 bg-slate-50 border border-slate-200 rounded-xl px-2.5">
@@ -54,11 +61,19 @@
         </div>
         <div class="grid grid-cols-2 gap-2">
           <input type="number" id="inHarga" placeholder="Harga Jual (Rp)" class="w-full h-10 bg-slate-50 border border-slate-200 rounded-xl px-3" />
-          <input type="text" id="inRak" placeholder="Lokasi Rak (Rak A1)" class="w-full h-10 bg-slate-50 border border-slate-200 rounded-xl px-3" />
+          <input type="text" id="inRak" placeholder="Lokasi Rak (Rak C2)" class="w-full h-10 bg-slate-50 border border-slate-200 rounded-xl px-3" />
         </div>
-        <div>
-          <label class="block text-[10px] font-bold text-slate-500 mb-1">Tanggal Kedaluwarsa</label>
-          <input type="date" id="inEd" class="w-full h-10 bg-slate-50 border border-slate-200 rounded-xl px-3" />
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 mb-1">Tanggal Kedaluwarsa</label>
+            <input type="date" id="inEd" class="w-full h-10 bg-slate-50 border border-slate-200 rounded-xl px-3" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 mb-1">Supplier Khusus</label>
+            <select id="inSupplier" class="w-full h-10 bg-slate-50 border border-slate-200 rounded-xl px-2.5">
+              <option value="">Belanja Obat Biasa</option>
+            </select>
+          </div>
         </div>
       </div>
       <button type="button" id="btnSimpanStok" onclick="simpanStokBaru()" class="w-full h-11 bg-teal-600 text-white text-xs font-extrabold rounded-xl cursor-pointer">Simpan ke Google Sheets</button>
@@ -73,14 +88,33 @@
   requireAuth();
   renderBottomNav('stok');
 
+  const MAX_RENDER = 20;
   let allObat = [];
+  let supplierMap = {};
   const urlParams = new URLSearchParams(window.location.search);
   let activeFilter = urlParams.get('filter') || 'all';
+  let stokTimer = null;
 
   fetchSheetsData().then(data => {
     allObat = data.obat || [];
+    const suppliers = data.supplier || [];
+
+    const selectSup = document.getElementById('inSupplier');
+    suppliers.forEach(s => {
+      supplierMap[s.id_supplier] = s;
+      const opt = document.createElement('option');
+      opt.value = s.id_supplier;
+      opt.textContent = s.nama_supplier;
+      selectSup.appendChild(opt);
+    });
+
     setFilter(activeFilter);
   });
+
+  function onSearchStok() {
+    clearTimeout(stokTimer);
+    stokTimer = setTimeout(() => setFilter(activeFilter), 120);
+  }
 
   function setFilter(f) {
     activeFilter = f;
@@ -88,34 +122,56 @@
     document.getElementById('btnExp').className = `px-3 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer ${f==='expired' ? 'bg-rose-600 text-white' : 'bg-slate-100 text-slate-600'}`;
     document.getElementById('btnLow').className = `px-3 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer ${f==='low' ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-600'}`;
 
+    const q = document.getElementById('searchStok').value.trim().toLowerCase();
     const today = new Date();
-    const list = allObat.map(o => {
+
+    const matched = allObat.map(o => {
       const edStr = String(o.tgl_expired || '').substring(0, 10);
       const diff = edStr ? Math.ceil((new Date(edStr) - today) / 86400000) : 999;
-      return { ...o, edStr, daysLeft: diff };
+      const sup = supplierMap[o.id_supplier] || null;
+      return { ...o, edStr, daysLeft: diff, supplier: sup };
     }).filter(o => {
+      const supName = o.supplier ? o.supplier.nama_supplier.toLowerCase() : '';
+      if (q && !String(o.nama).toLowerCase().includes(q) && !String(o.rak).toLowerCase().includes(q) && !supName.includes(q)) return false;
       if (f === 'expired') return o.daysLeft <= 30;
       if (f === 'low') return Number(o.stok) <= 10;
       return true;
     });
 
-    document.getElementById('stokSubtitle').textContent = `Total ${list.length} item ditampilkan`;
-    document.getElementById('stokListContainer').innerHTML = list.map(o => {
+    const visibleItems = matched.slice(0, MAX_RENDER);
+    document.getElementById('stokSubtitle').textContent = `Menampilkan ${visibleItems.length} dari ${matched.length} item`;
+
+    let html = visibleItems.map(o => {
       let badgeClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
       let badgeLabel = 'ED: ' + o.edStr;
       if (o.daysLeft <= 14) { badgeClass = 'bg-rose-100 text-rose-700 border-rose-200'; badgeLabel = `Kritis · ${o.daysLeft} Hari`; }
       else if (o.daysLeft <= 30) { badgeClass = 'bg-amber-100 text-amber-700 border-amber-200'; badgeLabel = `Segera · ${o.daysLeft} Hari`; }
 
+      const waUrl = o.supplier ? buildWaSupplierUrl(o.supplier, o.nama, o.stok, o.satuan) : '';
+
       return `
-        <div class="med-card p-3.5 flex items-center justify-between gap-2">
+        <div class="med-card p-3 flex items-center justify-between gap-2">
           <div class="min-w-0">
             <h4 class="text-xs font-extrabold text-slate-900 truncate">${o.nama}</h4>
             <p class="text-[11px] text-slate-500 mt-0.5">Sisa: <strong class="${Number(o.stok)<=10 ? 'text-rose-600':'text-slate-800'}">${o.stok} ${o.satuan}</strong> · ${o.rak}</p>
-            <p class="text-[11px] font-bold text-teal-700 mt-0.5">${formatRupiah(o.harga)}</p>
+            <div class="flex items-center gap-2 mt-1 flex-wrap">
+              <span class="text-[11px] font-bold text-teal-700">${formatRupiah(o.harga)}</span>
+              ${o.supplier ? `
+                <a href="${waUrl}" target="_blank" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-[9px] font-extrabold">
+                  <i class="fa-brands fa-whatsapp text-[10px]"></i> ${o.supplier.nama_supplier}
+                </a>
+              ` : ''}
+            </div>
           </div>
           <span class="px-2.5 py-1 rounded-lg border text-[10px] font-extrabold shrink-0 ${badgeClass}">${badgeLabel}</span>
         </div>`;
     }).join('');
+
+    if (matched.length > MAX_RENDER) {
+      html += `<p class="text-center text-[11px] text-slate-400 pt-2">Menampilkan 20 teratas. Gunakan kolom cari untuk melihat item lainnya.</p>`;
+    }
+
+    document.getElementById('stokListContainer').innerHTML = html || '<div class="med-card p-6 text-center text-xs text-slate-400">Tidak ada obat pada kategori ini.</div>';
   }
 
   async function simpanStokBaru() {
@@ -136,7 +192,8 @@
       stok: Number(stok),
       harga: Number(harga),
       rak: document.getElementById('inRak').value.trim() || 'Rak A1',
-      tgl_expired
+      tgl_expired,
+      id_supplier: document.getElementById('inSupplier').value
     });
 
     alert('Stok obat baru berhasil disimpan ke Google Sheets!');

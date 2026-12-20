@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Beranda — MedTrack Mobile</title>
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
   <style type="text/tailwindcss">
     body { font-family: 'Poppins', sans-serif; background-color: #E2E8F0; color: #0F172A; }
-    .mobile-shell { width: 100%; max-width: 412px; min-height: 100vh; background: #F8FAFC; margin: 0 auto; position: relative; display: flex; flex-direction: column; box-shadow: 0 20px 45px -15px rgba(15,23,42,0.2); }
+    .mobile-shell { width: 100%; max-width: 412px; min-height: 100vh; background: #F8FAFC; margin: 0 auto; position: relative; display: flex; flex-direction: column; }
     .med-card { background: #FFF; border: 1px solid #E2E8F0; border-radius: 16px; }
   </style>
 </head>
@@ -31,7 +31,7 @@
       </div>
     </div>
 
-    <div class="bg-gradient-to-r from-teal-600 to-teal-700 rounded-2xl p-4 text-white shadow-md">
+    <div class="bg-gradient-to-r from-teal-600 to-teal-700 rounded-2xl p-4 text-white">
       <div class="flex items-center justify-between mb-3">
         <div>
           <span class="text-[10px] font-bold uppercase tracking-wider text-teal-100">Kasir Kilat</span>
@@ -74,9 +74,10 @@
   const user = requireAuth();
   renderTopHeader(user);
   renderBottomNav('beranda');
+  setupDashboardBackGuard();
   document.getElementById('kasirSubText').textContent = 'Kasir: ' + user.nama_profil;
 
-  fetchSheetsData(true).then(data => {
+  fetchSheetsData().then(data => {
     const obat = data.obat || [];
     const tx = data.transaksi || [];
 

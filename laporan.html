@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Laporan — MedTrack Mobile</title>
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
   <style type="text/tailwindcss">
     body { font-family: 'Poppins', sans-serif; background-color: #E2E8F0; color: #0F172A; }
-    .mobile-shell { width: 100%; max-width: 412px; min-height: 100vh; background: #F8FAFC; margin: 0 auto; position: relative; display: flex; flex-direction: column; box-shadow: 0 20px 45px -15px rgba(15,23,42,0.2); }
+    .mobile-shell { width: 100%; max-width: 412px; min-height: 100vh; background: #F8FAFC; margin: 0 auto; position: relative; display: flex; flex-direction: column; }
     .med-card { background: #FFF; border: 1px solid #E2E8F0; border-radius: 16px; }
   </style>
 </head>
@@ -58,9 +58,12 @@
   requireAuth();
   renderBottomNav('laporan');
 
-  fetchSheetsData(true).then(data => {
+  fetchSheetsData().then(data => {
     const obat = data.obat || [];
     const tx = [...(data.transaksi || [])].reverse();
+    const suppliers = data.supplier || [];
+    const supplierMap = {};
+    suppliers.forEach(s => supplierMap[s.id_supplier] = s);
 
     let all = 0, tunai = 0, qris = 0;
     tx.forEach(t => {
@@ -74,15 +77,26 @@
     document.getElementById('repQris').textContent = formatRupiah(qris);
 
     const low = obat.filter(o => Number(o.stok) <= 10);
-    document.getElementById('restockContainer').innerHTML = low.map(r => `
-      <div class="med-card px-3.5 py-2.5 flex items-center justify-between">
-        <div class="min-w-0 pr-2">
-          <p class="text-xs font-bold text-slate-800 truncate">${r.nama}</p>
-          <p class="text-[10px] text-slate-400">${r.rak}</p>
+    document.getElementById('restockContainer').innerHTML = low.map(r => {
+      const sup = supplierMap[r.id_supplier] || null;
+      const waLink = sup ? buildWaSupplierUrl(sup, r.nama, r.stok, r.satuan) : '';
+      return `
+        <div class="med-card px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-slate-800 truncate">${r.nama}</p>
+            <p class="text-[10px] text-slate-400">${r.rak} ${sup ? '· Supplier: ' + sup.nama_supplier : ''}</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 text-[10px] font-extrabold">Sisa ${r.stok}</span>
+            ${sup ? `
+              <a href="${waLink}" target="_blank" title="Pesan ke ${sup.nama_supplier}" class="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center">
+                <i class="fa-brands fa-whatsapp text-xs"></i>
+              </a>
+            ` : ''}
+          </div>
         </div>
-        <span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 text-[10px] font-extrabold shrink-0">Sisa ${r.stok} ${r.satuan}</span>
-      </div>
-    `).join('');
+      `;
+    }).join('');
 
     document.getElementById('notaContainer').innerHTML = tx.slice(0, 15).map(t => `
       <div class="med-card p-3 flex items-center justify-between gap-2">
