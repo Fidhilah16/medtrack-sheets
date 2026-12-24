@@ -7,13 +7,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-  <style type="text/tailwindcss">
-    html, body { height: 100%; margin: 0; overflow: hidden; font-family: 'Poppins', sans-serif; background-color: #E2E8F0; color: #0F172A; }
-    .mobile-shell { width: 100%; max-width: 412px; height: 100vh; height: 100dvh; background: #F8FAFC; margin: 0 auto; position: relative; display: flex; flex-direction: column; overflow: hidden; }
-    .med-card { background: #FFF; border: 1px solid #E2E8F0; border-radius: 14px; }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-  </style>
+  <link rel="stylesheet" href="assets/css/app.css" />
 </head>
 <body>
 <div class="mobile-shell">
@@ -23,12 +17,12 @@
       <h2 class="text-sm font-extrabold text-slate-900">Laporan &amp; Restock</h2>
       <p class="text-[11px] text-slate-400">Rekap otomatis dari Google Sheets</p>
     </div>
-    <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[10px] font-extrabold">Live Sync</span>
+    <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[10px] font-extrabold">WIB Sync</span>
   </header>
 
-  <!-- Area Scroll Laporan -->
+  <!-- Konten Laporan -->
   <main class="flex-1 overflow-y-auto no-scrollbar px-5 py-3.5 space-y-3.5">
-    <div class="med-card p-3.5 space-y-2.5">
+    <div id="financialCard" class="med-card p-3.5 space-y-2.5">
       <span class="text-xs font-bold text-slate-500">Total Pemasukan Tercatat</span>
       <p id="repTotal" class="text-xl font-extrabold text-slate-900">Rp 0</p>
       <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
@@ -49,76 +43,100 @@
     </div>
 
     <div>
-      <h3 class="text-xs font-extrabold text-slate-800 mb-1.5">Riwayat Nota Terbaru</h3>
+      <h3 class="text-xs font-extrabold text-slate-800 mb-1.5">Riwayat Nota &amp; Log Cek Terbaru</h3>
       <div id="notaContainer" class="space-y-1.5"></div>
     </div>
   </main>
 
-  <!-- Bottom Nav Tetap di Bawah -->
+  <!-- Navigasi Bawah -->
   <nav id="bottomNav" class="shrink-0 h-[64px] bg-white border-t border-slate-200 px-4 flex items-center justify-around z-30"></nav>
 </div>
 
-<script src="assets/app.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/navigation.js"></script>
 <script>
-  requireAuth();
-  renderBottomNav('laporan');
+  const user = requireAuth();
+  if (user) {
+    renderBottomNav('laporan');
+    initMobileNavigation();
 
-  fetchSheetsData().then(data => {
-    const obat = data.obat || [];
-    const tx = [...(data.transaksi || [])].reverse();
-    const suppliers = data.supplier || [];
-    const supplierMap = {};
-    suppliers.forEach(s => supplierMap[s.id_supplier] = s);
+    if (!canManageStockAndReports(user)) {
+      document.getElementById('financialCard').innerHTML = `
+        <p class="text-xs font-bold text-slate-500 text-center py-2">
+          <i class="fa-solid fa-lock mr-1 text-slate-400"></i> Ringkasan omzet hanya dapat diakses oleh Pemilik Toko.
+        </p>`;
+    }
 
-    let all = 0, tunai = 0, qris = 0;
-    tx.forEach(t => {
-      const nom = Number(t.total) || 0;
-      all += nom;
-      if (String(t.metode).toUpperCase().trim() === 'QRIS') qris += nom; else tunai += nom;
-    });
+    loadAppData(true).then(data => {
+      const obat = (data.obat || []).filter(o => o.tipe !== 'LAYANAN');
+      const tx = [...(data.transaksi || [])].reverse();
+      const suppliers = data.supplier || [];
+      const supplierMap = {};
+      suppliers.forEach(s => supplierMap[s.id_supplier] = s);
 
-    document.getElementById('repTotal').textContent = formatRupiah(all);
-    document.getElementById('repTunai').textContent = formatRupiah(tunai);
-    document.getElementById('repQris').textContent = formatRupiah(qris);
+      if (canManageStockAndReports(user)) {
+        let all = 0, tunai = 0, qris = 0;
+        tx.forEach(t => {
+          const nom = Number(t.total) || 0;
+          all += nom;
+          const m = String(t.metode).toUpperCase().trim();
+          if (m === 'QRIS') qris += nom;
+          else if (m === 'TUNAI') tunai += nom;
+        });
 
-    const low = obat.filter(o => Number(o.stok) <= 10);
-    document.getElementById('restockContainer').innerHTML = low.map(r => {
-      const sup = supplierMap[r.id_supplier] || null;
-      const waLink = sup ? buildWaSupplierUrl(sup, r.nama, r.stok, r.satuan) : '';
-      return `
-        <div class="med-card px-3.5 py-2.5 flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <p class="text-xs font-bold text-slate-800 truncate">${r.nama}</p>
-            <p class="text-[10px] text-slate-400">${r.rak} ${sup ? '· Supplier: ' + sup.nama_supplier : ''}</p>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <span class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 text-[10px] font-extrabold">Sisa ${r.stok}</span>
-            ${sup ? `
-              <a href="${waLink}" target="_blank" title="Pesan ke ${sup.nama_supplier}" class="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center">
-                <i class="fa-brands fa-whatsapp text-xs"></i>
-              </a>
-            ` : ''}
-          </div>
-        </div>
-      `;
-    }).join('');
+        document.getElementById('repTotal').textContent = formatRupiah(all);
+        document.getElementById('repTunai').textContent = formatRupiah(tunai);
+        document.getElementById('repQris').textContent = formatRupiah(qris);
+      }
 
-    document.getElementById('notaContainer').innerHTML = tx.slice(0, 15).map(t => `
-      <div class="med-card p-3 flex items-center justify-between gap-2">
-        <div class="min-w-0">
-          <div class="flex items-center gap-1.5">
-            <span class="text-[11px] font-extrabold text-slate-900">${t.id_nota}</span>
-            <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9px] font-bold">${t.kasir}</span>
-          </div>
-          <p class="text-[10px] text-slate-500 truncate mt-0.5">${t.ringkasan_item}</p>
-        </div>
-        <div class="text-right shrink-0">
-          <strong class="text-xs font-extrabold text-teal-700 block">${formatRupiah(t.total)}</strong>
-          <span class="text-[9px] font-bold text-slate-400">${t.metode}</span>
-        </div>
-      </div>
-    `).join('');
-  });
+      const low = obat.filter(o => Number(o.stok) <= 10);
+      document.getElementById('restockContainer').innerHTML = low.length
+        ? low.map(r => {
+          const sup = supplierMap[r.id_supplier] || null;
+          const waLink = sup ? buildWaSupplierUrl(sup, r.nama, r.stok, r.satuan) : '';
+          return `
+            <div class="med-card px-3.5 py-2.5 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-slate-800 truncate">${escapeHTML(r.nama)}</p>
+                <p class="text-[10px] text-slate-400">${escapeHTML(r.rak)} ${sup ? '· Supplier: ' + escapeHTML(sup.nama_supplier) : ''}</p>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 text-[10px] font-extrabold">Sisa ${escapeHTML(r.stok)}</span>
+                ${sup ? `
+                  <a href="${escapeHTML(waLink)}" target="_blank" rel="noopener noreferrer" title="Pesan ke ${escapeHTML(sup.nama_supplier)}" class="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center">
+                    <i class="fa-brands fa-whatsapp text-xs"></i>
+                  </a>
+                ` : ''}
+              </div>
+            </div>`;
+        }).join('')
+        : '<div class="med-card p-3 text-center text-[11px] text-slate-400">Semua stok obat aman (&gt; 10).</div>';
+
+      document.getElementById('notaContainer').innerHTML = tx.length
+        ? tx.slice(0, 15).map(t => {
+          const isFailedTool = String(t.status_transaksi || '').toUpperCase() === 'GAGAL_ALAT';
+          return `
+            <div class="med-card p-3 flex items-center justify-between gap-2 ${isFailedTool ? 'border-rose-200 bg-rose-50/20' : ''}">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[11px] font-extrabold text-slate-900">${escapeHTML(t.id_nota)}</span>
+                  <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9px] font-bold">${escapeHTML(t.kasir)}</span>
+                  ${isFailedTool ? '<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[9px] font-extrabold">Gagal Alat (Rp 0)</span>' : ''}
+                </div>
+                <p class="text-[10px] text-slate-500 truncate mt-0.5">${escapeHTML(t.ringkasan_item)}</p>
+                ${t.catatan_cek ? `<p class="text-[9px] font-semibold text-sky-700 truncate mt-0.5">${escapeHTML(t.catatan_cek)}</p>` : ''}
+              </div>
+              <div class="text-right shrink-0">
+                <strong class="text-xs font-extrabold ${isFailedTool ? 'text-rose-600' : 'text-teal-700'} block">${formatRupiah(t.total)}</strong>
+                <span class="text-[9px] font-bold text-slate-400">${escapeHTML(t.metode)}</span>
+              </div>
+            </div>`;
+        }).join('')
+        : '<div class="med-card p-3 text-center text-[11px] text-slate-400">Belum ada riwayat nota.</div>';
+    }).catch(err => showToast(err.message, 'error'));
+  }
 </script>
 </body>
 </html>

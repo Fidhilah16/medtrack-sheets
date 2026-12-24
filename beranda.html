@@ -7,13 +7,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-  <style type="text/tailwindcss">
-    html, body { height: 100%; margin: 0; overflow: hidden; font-family: 'Poppins', sans-serif; background-color: #E2E8F0; color: #0F172A; }
-    .mobile-shell { width: 100%; max-width: 412px; height: 100vh; height: 100dvh; background: #F8FAFC; margin: 0 auto; position: relative; display: flex; flex-direction: column; overflow: hidden; }
-    .med-card { background: #FFF; border: 1px solid #E2E8F0; border-radius: 14px; }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-  </style>
+  <link rel="stylesheet" href="assets/css/app.css" />
 </head>
 <body>
 <div class="mobile-shell">
@@ -26,7 +20,7 @@
       <div class="med-card p-3.5">
         <span class="text-[11px] font-semibold text-slate-500">Total Omzet</span>
         <p id="omzetText" class="text-[15px] font-extrabold text-slate-900 mt-0.5">Memuat...</p>
-        <p class="text-[10px] font-semibold text-emerald-600 mt-0.5"><i class="fa-solid fa-cloud-arrow-up mr-1"></i>Sync Google Sheets</p>
+        <p class="text-[10px] font-semibold text-emerald-600 mt-0.5"><i class="fa-solid fa-shield-halved mr-1"></i>Terverifikasi</p>
       </div>
       <div class="med-card p-3.5">
         <span class="text-[11px] font-semibold text-slate-500">Total Transaksi</span>
@@ -35,19 +29,26 @@
       </div>
     </div>
 
-    <div class="bg-gradient-to-r from-teal-600 to-teal-700 rounded-2xl p-3.5 text-white">
-      <div class="flex items-center justify-between mb-2.5">
+    <!-- Kasir Kilat + Pintasan Cek Kesehatan -->
+    <div class="bg-gradient-to-r from-teal-600 to-teal-700 rounded-2xl p-3.5 text-white space-y-2.5">
+      <div class="flex items-center justify-between">
         <div>
-          <span class="text-[10px] font-bold uppercase tracking-wider text-teal-100">Kasir Kilat</span>
-          <h3 class="text-sm font-extrabold">Layani Pembeli Sekarang</h3>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-teal-100">Kasir &amp; Layanan</span>
+          <h3 class="text-sm font-extrabold">Layani Obat &amp; Cek Kesehatan</h3>
         </div>
-        <img src="https://cdn-icons-png.flaticon.com/512/3144/3144456.png" class="w-7 h-7 brightness-0 invert" />
+        <img src="https://cdn-icons-png.flaticon.com/512/3144/3144456.png" alt="Kasir" class="w-7 h-7 brightness-0 invert" />
       </div>
-      <a href="kasir.html" class="w-full h-10 bg-white text-teal-700 text-xs font-extrabold rounded-xl flex items-center justify-center gap-2">
-        <i class="fa-solid fa-plus"></i> Catat Penjualan Baru
-      </a>
+      <div class="grid grid-cols-2 gap-2">
+        <a href="kasir.html" class="h-10 bg-white text-teal-700 text-xs font-extrabold rounded-xl flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-pills"></i> Jual Obat
+        </a>
+        <a href="kasir.html?tab=LAYANAN" class="h-10 bg-teal-800/80 border border-teal-400/40 text-white text-xs font-extrabold rounded-xl flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-heart-pulse"></i> Cek Kesehatan
+        </a>
+      </div>
     </div>
 
+    <!-- Alert Kedaluwarsa (Hanya menghitung fisik OBAT, bukan LAYANAN) -->
     <a href="stok.html?filter=expired" class="bg-rose-50 border border-rose-200 rounded-2xl p-3 flex items-center justify-between">
       <div class="flex items-center gap-3">
         <div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
@@ -70,47 +71,59 @@
     </div>
   </main>
 
-  <!-- Bottom Nav Tetap di Bawah -->
+  <!-- Navigasi Bawah Tetap -->
   <nav id="bottomNav" class="shrink-0 h-[64px] bg-white border-t border-slate-200 px-4 flex items-center justify-around z-30"></nav>
 </div>
 
-<script src="assets/app.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/navigation.js"></script>
 <script>
   const user = requireAuth();
-  renderTopHeader(user);
-  renderBottomNav('beranda');
-  setupDashboardBackGuard();
-  document.getElementById('kasirSubText').textContent = 'Kasir: ' + user.nama_profil;
+  if (user) {
+    renderTopHeader(user);
+    renderBottomNav('beranda');
+    initMobileNavigation({ isDashboard: true });
+    document.getElementById('kasirSubText').textContent = 'Kasir: ' + user.nama_profil;
 
-  fetchSheetsData().then(data => {
-    const obat = data.obat || [];
-    const tx = data.transaksi || [];
+    loadAppData(true).then(data => {
+      const obat = (data.obat || []).filter(o => o.tipe !== 'LAYANAN');
+      const tx = data.transaksi || [];
 
-    const totalOmzet = tx.reduce((s, item) => s + (Number(item.total) || 0), 0);
-    document.getElementById('omzetText').textContent = formatRupiah(totalOmzet);
-    document.getElementById('notaText').textContent = tx.length + ' Nota';
+      const totalOmzet = tx.reduce((s, item) => s + (Number(item.total) || 0), 0);
+      document.getElementById('omzetText').textContent = formatRupiah(totalOmzet);
+      document.getElementById('notaText').textContent = tx.length + ' Nota';
 
-    const today = new Date();
-    let expCount = 0;
-    obat.forEach(o => {
-      if (o.tgl_expired) {
-        const ed = new Date(String(o.tgl_expired).substring(0, 10));
-        if (Math.ceil((ed - today) / 86400000) <= 30) expCount++;
-      }
-    });
-    document.getElementById('expiredText').textContent = expCount + ' Obat Hampir Expired';
+      const todayWIB = new Date(getTodayWIB() + 'T00:00:00');
+      let expCount = 0;
+      obat.forEach(o => {
+        if (o.tgl_expired) {
+          const ed = new Date(String(o.tgl_expired).substring(0, 10) + 'T00:00:00');
+          if (Math.ceil((ed - todayWIB) / 86400000) <= 30) expCount++;
+        }
+      });
+      document.getElementById('expiredText').textContent = expCount + ' Obat Hampir Expired';
 
-    const latest = [...tx].reverse().slice(0, 3);
-    document.getElementById('recentTxList').innerHTML = latest.map(t => `
-      <div class="med-card px-3 py-2.5 flex items-center justify-between gap-2">
-        <div class="min-w-0">
-          <p class="text-[11px] font-extrabold text-slate-900">${t.id_nota} · <span class="text-teal-700">${t.kasir}</span></p>
-          <p class="text-[10px] text-slate-500 truncate">${t.ringkasan_item}</p>
-        </div>
-        <strong class="text-xs font-extrabold text-slate-900 shrink-0">${formatRupiah(t.total)}</strong>
-      </div>
-    `).join('');
-  });
+      const latest = [...tx].reverse().slice(0, 3);
+      document.getElementById('recentTxList').innerHTML = latest.length
+        ? latest.map(t => {
+          const isFailedTool = String(t.status_transaksi || '').toUpperCase() === 'GAGAL_ALAT';
+          return `
+            <div class="med-card px-3 py-2.5 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <p class="text-[11px] font-extrabold text-slate-900">${escapeHTML(t.id_nota)} · <span class="text-teal-700">${escapeHTML(t.kasir)}</span></p>
+                  ${isFailedTool ? '<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[8px] font-extrabold">Gagal Alat</span>' : ''}
+                </div>
+                <p class="text-[10px] text-slate-500 truncate">${escapeHTML(t.ringkasan_item)}</p>
+              </div>
+              <strong class="text-xs font-extrabold ${isFailedTool ? 'text-rose-600' : 'text-slate-900'} shrink-0">${formatRupiah(t.total)}</strong>
+            </div>`;
+        }).join('')
+        : '<div class="med-card p-3 text-center text-[11px] text-slate-400">Belum ada transaksi tercatat.</div>';
+    }).catch(err => showToast(err.message, 'error'));
+  }
 </script>
 </body>
 </html>

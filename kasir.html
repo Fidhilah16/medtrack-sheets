@@ -7,41 +7,45 @@
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-  <style type="text/tailwindcss">
-    html, body { height: 100%; margin: 0; overflow: hidden; font-family: 'Poppins', sans-serif; background-color: #E2E8F0; color: #0F172A; }
-    .mobile-shell { width: 100%; max-width: 412px; height: 100vh; height: 100dvh; background: #F8FAFC; margin: 0 auto; position: relative; display: flex; flex-direction: column; overflow: hidden; }
-    .med-card { background: #FFF; border: 1px solid #E2E8F0; border-radius: 14px; }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-  </style>
+  <link rel="stylesheet" href="assets/css/app.css" />
 </head>
 <body>
 <div class="mobile-shell">
-  <!-- Header & Search Tetap di Atas -->
-  <header class="shrink-0 px-5 py-3 bg-white border-b border-slate-100 z-20">
-    <div class="flex items-center justify-between mb-2.5">
-      <a href="beranda.html" class="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700">
+  <!-- Header, Pencarian & Tab Kategori (Obat vs Cek Kesehatan) -->
+  <header class="shrink-0 px-5 py-3 bg-white border-b border-slate-100 z-20 space-y-2">
+    <div class="flex items-center justify-between">
+      <button type="button" onclick="handleBackFromKasir()" class="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700 cursor-pointer">
         <i class="fa-solid fa-arrow-left text-xs"></i>
-      </a>
+      </button>
       <h2 id="kasirTitle" class="text-sm font-extrabold text-slate-900">Kasir Cepat</h2>
-      <span id="infoLimitBadge" class="text-[10px] font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-lg">20 Teratas</span>
+      <span id="infoLimitBadge" class="text-[10px] font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-lg">Memuat</span>
     </div>
+
     <div class="relative">
-      <input type="text" id="searchObat" oninput="onSearchInput()" placeholder="Ketik nama obat atau rak (misal: Rak A1)..."
-        class="w-full h-10 bg-slate-100 border border-slate-200 rounded-xl pl-9 pr-9 text-xs font-medium focus:outline-none focus:border-teal-600 focus:bg-white" />
-      <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-      <button type="button" id="btnClearSearch" onclick="clearSearch()" class="hidden text-slate-400 text-xs absolute right-3.5 top-1/2 -translate-y-1/2 cursor-pointer">
+      <input type="text" id="searchObat" oninput="onSearchInput()" placeholder="Ketik nama obat, cek kesehatan, atau rak..."
+        class="w-full h-9 bg-slate-100 border border-slate-200 rounded-xl pl-8 pr-8 text-xs font-medium focus:outline-none focus:border-teal-600 focus:bg-white" />
+      <i class="fa-solid fa-magnifying-glass text-slate-400 text-[11px] absolute left-3 top-1/2 -translate-y-1/2"></i>
+      <button type="button" id="btnClearSearch" onclick="clearSearch()" class="hidden text-slate-400 text-xs absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer">
         <i class="fa-solid fa-circle-xmark"></i>
+      </button>
+    </div>
+
+    <!-- Filter Kategori: Semua / Obat / Cek Kesehatan -->
+    <div class="flex items-center gap-1.5">
+      <button type="button" id="tabAll" onclick="setCategoryTab('ALL')" class="px-3 py-1 rounded-xl text-[11px] font-bold cursor-pointer">Semua</button>
+      <button type="button" id="tabObat" onclick="setCategoryTab('OBAT')" class="px-3 py-1 rounded-xl text-[11px] font-bold cursor-pointer">Obat</button>
+      <button type="button" id="tabLayanan" onclick="setCategoryTab('LAYANAN')" class="px-3 py-1 rounded-xl text-[11px] font-bold cursor-pointer">
+        <i class="fa-solid fa-heart-pulse mr-1"></i>Cek Kesehatan
       </button>
     </div>
   </header>
 
-  <!-- Area Scroll Katalog Obat -->
+  <!-- Katalog Item -->
   <main id="catalogContainer" class="flex-1 overflow-y-auto no-scrollbar px-5 py-3 space-y-2">
-    <div class="med-card p-5 text-center text-xs text-slate-400">Menyiapkan katalog obat...</div>
+    <div class="med-card p-5 text-center text-xs text-slate-400">Menyiapkan katalog...</div>
   </main>
 
-  <!-- Checkout Bar Tetap di Bawah -->
+  <!-- Sticky Checkout Bar -->
   <div class="shrink-0 bg-white border-t border-slate-200 px-5 py-3 z-30">
     <div class="flex items-center justify-between gap-2 mb-2">
       <select id="metodeBayar" class="h-9 bg-slate-100 rounded-lg px-2.5 text-xs font-bold text-slate-700">
@@ -54,25 +58,76 @@
       </div>
     </div>
     <button type="button" id="btnBayar" onclick="prosesCheckout()" disabled class="w-full h-10 rounded-xl bg-teal-600 disabled:bg-slate-300 text-white text-xs font-extrabold cursor-pointer">
-      <i class="fa-solid fa-check mr-1.5"></i> Selesaikan &amp; Potong Stok
+      <i class="fa-solid fa-check mr-1.5"></i> Selesaikan Transaksi
     </button>
+  </div>
+
+  <!-- Modal Konfirmasi Keluar Jika Keranjang Belum Kosong -->
+  <div id="discardCartModal" class="app-modal hidden absolute inset-0 bg-slate-900/60 z-50 flex items-end justify-center">
+    <div class="w-full bg-white rounded-t-3xl p-5 space-y-4">
+      <div class="w-10 h-1 bg-slate-300 rounded-full mx-auto"></div>
+      <div>
+        <h3 class="text-sm font-extrabold text-slate-900">Batalkan Transaksi di Keranjang?</h3>
+        <p class="text-[11px] text-slate-500 mt-1">Masih ada item yang belum disimpan. Jika keluar sekarang, keranjang akan dikosongkan.</p>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="document.getElementById('discardCartModal').classList.add('hidden')" class="h-10 rounded-xl bg-slate-100 text-xs font-extrabold text-slate-700 cursor-pointer">Lanjut Kasir</button>
+        <button type="button" onclick="window.location.replace('beranda.html')" class="h-10 rounded-xl bg-rose-600 text-xs font-extrabold text-white cursor-pointer">Buang &amp; Keluar</button>
+      </div>
+    </div>
   </div>
 </div>
 
-<script src="assets/app.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/navigation.js"></script>
 <script>
   const user = requireAuth();
-  document.getElementById('kasirTitle').textContent = `Kasir Cepat (${user.nama_profil})`;
-
   const MAX_RENDER = 20;
-  let obatData = [];
+  let catalogData = [];
+  // Format cart: { [id]: { qty: number, error_count: 0 | 1 | 2 } }
   let cart = {};
   let searchTimer = null;
+  let isSubmitting = false;
 
-  fetchSheetsData().then(data => {
-    obatData = data.obat || [];
+  const params = new URLSearchParams(window.location.search);
+  let activeTab = (params.get('tab') || 'ALL').toUpperCase();
+
+  if (user) {
+    document.getElementById('kasirTitle').textContent = `Kasir (${user.nama_profil})`;
+
+    initMobileNavigation({
+      onBackGuard: () => {
+        if (Object.keys(cart).length > 0) {
+          document.getElementById('discardCartModal').classList.remove('hidden');
+          return true;
+        }
+        return false;
+      }
+    });
+
+    loadAppData().then(data => {
+      catalogData = data.obat || [];
+      setCategoryTab(activeTab);
+    }).catch(err => showToast(err.message, 'error'));
+  }
+
+  function handleBackFromKasir() {
+    if (Object.keys(cart).length > 0) {
+      document.getElementById('discardCartModal').classList.remove('hidden');
+    } else {
+      window.location.replace('beranda.html');
+    }
+  }
+
+  function setCategoryTab(tab) {
+    activeTab = tab;
+    document.getElementById('tabAll').className = `px-3 py-1 rounded-xl text-[11px] font-bold cursor-pointer ${tab === 'ALL' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'}`;
+    document.getElementById('tabObat').className = `px-3 py-1 rounded-xl text-[11px] font-bold cursor-pointer ${tab === 'OBAT' ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-600'}`;
+    document.getElementById('tabLayanan').className = `px-3 py-1 rounded-xl text-[11px] font-bold cursor-pointer ${tab === 'LAYANAN' ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-600'}`;
     renderCatalog();
-  });
+  }
 
   function onSearchInput() {
     const val = document.getElementById('searchObat').value;
@@ -87,46 +142,99 @@
     renderCatalog();
   }
 
+  function isItemExpired(item) {
+    if (item.tipe === 'LAYANAN' || !item.tgl_expired) return false;
+    const todayWIB = getTodayWIB();
+    const edStr = String(item.tgl_expired).substring(0, 10);
+    return edStr < todayWIB;
+  }
+
   function renderCatalog() {
     const q = document.getElementById('searchObat').value.trim().toLowerCase();
 
-    const matched = obatData.filter(o =>
-      !q || String(o.nama).toLowerCase().includes(q) || String(o.rak).toLowerCase().includes(q)
-    );
+    const matched = catalogData.filter(o => {
+      const tipe = String(o.tipe || 'OBAT').toUpperCase();
+      if (activeTab !== 'ALL' && tipe !== activeTab) return false;
+      if (!q) return true;
+      return String(o.nama).toLowerCase().includes(q) || String(o.rak).toLowerCase().includes(q);
+    });
 
     const visibleItems = matched.slice(0, MAX_RENDER);
-    const badge = document.getElementById('infoLimitBadge');
-    badge.textContent = q ? `${matched.length} Ditemukan` : `20 / ${obatData.length} Obat`;
+    document.getElementById('infoLimitBadge').textContent = `${visibleItems.length} / ${matched.length}`;
 
     if (visibleItems.length === 0) {
       document.getElementById('catalogContainer').innerHTML = `
         <div class="med-card p-6 text-center text-xs text-slate-400">
-          Obat "<strong>${q}</strong>" tidak ditemukan.
+          Item tidak ditemukan pada kategori ini.
         </div>`;
       updateSummary();
       return;
     }
 
     let html = visibleItems.map(o => {
-      const qty = cart[o.id] || 0;
-      const habis = Number(o.stok) <= 0;
+      const isLayanan = o.tipe === 'LAYANAN';
+      const expired = isItemExpired(o);
+      const habis = !isLayanan && Number(o.stok) <= 0;
+      const disabled = expired || habis;
+      const entry = cart[o.id] || null;
+      const qty = entry ? entry.qty : 0;
+      const errCount = entry ? (entry.error_count || 0) : 0;
+      const isFailedTool = isLayanan && qty > 0 && errCount >= 2;
+
+      let subInfo = '';
+      if (isLayanan) {
+        subInfo = `<span class="inline-block px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 text-[9px] font-bold">Layanan Cek · Toleransi maks 2x error</span>`;
+      } else if (expired) {
+        subInfo = `<span class="inline-block px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[9px] font-extrabold">Kedaluwarsa (Blokir Jual)</span>`;
+      } else {
+        subInfo = `<p class="text-[11px] text-slate-500">Stok: <strong class="${habis ? 'text-rose-600' : 'text-slate-700'}">${escapeHTML(o.stok)} ${escapeHTML(o.satuan)}</strong> · ${escapeHTML(o.rak)}</p>`;
+      }
+
+      const displayPrice = isFailedTool
+        ? `<span class="text-rose-600 font-extrabold">Rp 0 (Gagal Alat 2x · Gratis)</span>`
+        : `<span class="text-teal-700 font-extrabold">${formatRupiah(o.harga)}</span>`;
+
+      // Pemilih kondisi error alat khusus item LAYANAN yang sudah masuk keranjang
+      const toolErrorSelector = (isLayanan && qty > 0) ? `
+        <div class="mt-2.5 pt-2 border-t border-slate-100">
+          <span class="block text-[10px] font-bold text-slate-500 mb-1.5">Status Alat Pengecekan:</span>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" onclick="setErrorCount('${escapeHTML(o.id)}', 0)"
+              class="py-1.5 px-1 rounded-lg text-[10px] font-extrabold border cursor-pointer transition ${errCount === 0 ? 'bg-teal-600 text-white border-teal-600' : 'bg-slate-50 text-slate-600 border-slate-200'}">
+              0x Error
+            </button>
+            <button type="button" onclick="setErrorCount('${escapeHTML(o.id)}', 1)"
+              class="py-1.5 px-1 rounded-lg text-[10px] font-extrabold border cursor-pointer transition ${errCount === 1 ? 'bg-amber-500 text-white border-amber-500' : 'bg-slate-50 text-slate-600 border-slate-200'}">
+              1x Error
+            </button>
+            <button type="button" onclick="setErrorCount('${escapeHTML(o.id)}', 2)"
+              class="py-1.5 px-1 rounded-lg text-[10px] font-extrabold border cursor-pointer transition ${errCount === 2 ? 'bg-rose-600 text-white border-rose-600' : 'bg-slate-50 text-slate-600 border-slate-200'}">
+              2x (Gagal)
+            </button>
+          </div>
+        </div>
+      ` : '';
+
       return `
-        <div class="med-card p-3 flex items-center justify-between ${qty > 0 ? 'border-teal-500 bg-teal-50/20' : ''}">
-          <div class="min-w-0 pr-2">
-            <h4 class="text-xs font-extrabold text-slate-900 truncate">${o.nama}</h4>
-            <p class="text-[11px] text-slate-500">Stok: <strong class="${habis ? 'text-rose-600' : 'text-slate-700'}">${o.stok} ${o.satuan}</strong> · ${o.rak}</p>
-            <p class="text-xs font-extrabold text-teal-700 mt-0.5">${formatRupiah(o.harga)}</p>
+        <div class="med-card p-3 ${qty > 0 ? (isFailedTool ? 'border-rose-400 bg-rose-50/20' : 'border-teal-500 bg-teal-50/20') : ''} ${expired ? 'opacity-65 bg-rose-50/20' : ''}">
+          <div class="flex items-center justify-between">
+            <div class="min-w-0 pr-2">
+              <h4 class="text-xs font-extrabold text-slate-900 truncate">${escapeHTML(o.nama)}</h4>
+              ${subInfo}
+              <p class="text-xs mt-0.5">${displayPrice}</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              ${qty > 0 ? `<button type="button" onclick="ubahQty('${escapeHTML(o.id)}', -1)" class="w-8 h-8 rounded-xl bg-slate-100 font-extrabold cursor-pointer">-</button>
+              <span class="text-xs font-extrabold w-4 text-center">${qty}</span>` : ''}
+              <button type="button" ${disabled ? 'disabled' : ''} onclick="ubahQty('${escapeHTML(o.id)}', 1)" class="w-8 h-8 rounded-xl bg-teal-600 disabled:bg-slate-300 text-white font-extrabold cursor-pointer">+</button>
+            </div>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
-            ${qty > 0 ? `<button type="button" onclick="ubahQty('${o.id}', -1)" class="w-8 h-8 rounded-xl bg-slate-100 font-extrabold cursor-pointer">-</button>
-            <span class="text-xs font-extrabold w-4 text-center">${qty}</span>` : ''}
-            <button type="button" ${habis ? 'disabled' : ''} onclick="ubahQty('${o.id}', 1)" class="w-8 h-8 rounded-xl bg-teal-600 disabled:bg-slate-300 text-white font-extrabold cursor-pointer">+</button>
-          </div>
+          ${toolErrorSelector}
         </div>`;
     }).join('');
 
     if (matched.length > MAX_RENDER) {
-      html += `<p class="text-center text-[11px] text-slate-400 py-2">Menampilkan 20 dari ${matched.length} obat. Ketik nama obat di atas untuk mencari spesifik.</p>`;
+      html += `<p class="text-center text-[11px] text-slate-400 py-2">Menampilkan 20 dari ${matched.length} item. Gunakan pencarian untuk item spesifik.</p>`;
     }
 
     document.getElementById('catalogContainer').innerHTML = html;
@@ -134,60 +242,110 @@
   }
 
   function ubahQty(id, delta) {
-    const item = obatData.find(o => String(o.id) === String(id));
+    const item = catalogData.find(o => String(o.id) === String(id));
     if (!item) return;
-    const next = (cart[id] || 0) + delta;
-    if (next > Number(item.stok)) return alert('Stok rak tidak mencukupi!');
-    if (next <= 0) delete cart[id]; else cart[id] = next;
+    if (isItemExpired(item)) {
+      showToast('Obat kedaluwarsa tidak boleh dijual!', 'error');
+      return;
+    }
+    const currentEntry = cart[id] || { qty: 0, error_count: 0 };
+    const nextQty = currentEntry.qty + delta;
+
+    if (item.tipe !== 'LAYANAN' && nextQty > Number(item.stok)) {
+      showToast('Stok rak tidak mencukupi!', 'error');
+      return;
+    }
+    if (nextQty <= 0) {
+      delete cart[id];
+    } else {
+      cart[id] = { qty: nextQty, error_count: currentEntry.error_count || 0 };
+    }
+    renderCatalog();
+  }
+
+  function setErrorCount(id, count) {
+    if (!cart[id]) return;
+    cart[id].error_count = count;
     renderCatalog();
   }
 
   function updateSummary() {
-    let totalQty = 0, totalHarga = 0;
-    Object.entries(cart).forEach(([id, qty]) => {
-      const item = obatData.find(o => String(o.id) === String(id));
+    let totalQty = 0, totalHarga = 0, hasFailedTool = false;
+    Object.entries(cart).forEach(([id, entry]) => {
+      const item = catalogData.find(o => String(o.id) === String(id));
       if (item) {
-        totalQty += qty;
-        totalHarga += Number(item.harga) * qty;
+        totalQty += entry.qty;
+        const isLayanan = item.tipe === 'LAYANAN';
+        if (isLayanan && (entry.error_count || 0) >= 2) {
+          hasFailedTool = true;
+        } else {
+          totalHarga += Number(item.harga) * entry.qty;
+        }
       }
     });
+
     document.getElementById('totalQtyText').textContent = totalQty;
     document.getElementById('totalPriceText').textContent = formatRupiah(totalHarga);
-    document.getElementById('btnBayar').disabled = totalQty === 0;
+
+    const metodeEl = document.getElementById('metodeBayar');
+    const btnEl = document.getElementById('btnBayar');
+    btnEl.disabled = totalQty === 0 || isSubmitting;
+
+    if (!isSubmitting) {
+      if (totalQty > 0 && totalHarga === 0 && hasFailedTool) {
+        metodeEl.disabled = true;
+        btnEl.className = 'w-full h-10 rounded-xl bg-rose-600 text-white text-xs font-extrabold cursor-pointer';
+        btnEl.innerHTML = '<i class="fa-solid fa-file-medical mr-1.5"></i> Simpan Log Gagal Alat (Rp 0)';
+      } else {
+        metodeEl.disabled = false;
+        btnEl.className = 'w-full h-10 rounded-xl bg-teal-600 disabled:bg-slate-300 text-white text-xs font-extrabold cursor-pointer';
+        btnEl.innerHTML = '<i class="fa-solid fa-check mr-1.5"></i> Selesaikan Transaksi';
+      }
+    }
   }
 
   async function prosesCheckout() {
+    if (isSubmitting) return;
+    const itemsArray = Object.entries(cart).map(([id, entry]) => ({
+      id,
+      qty: entry.qty,
+      error_count: entry.error_count || 0
+    }));
+    if (itemsArray.length === 0) return;
+
+    isSubmitting = true;
     const btn = document.getElementById('btnBayar');
     btn.disabled = true;
-    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Menyimpan...';
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Memverifikasi & Menyimpan...';
 
-    let totalHarga = 0, itemsArray = [], summaryParts = [];
-    Object.entries(cart).forEach(([id, qty]) => {
-      const item = obatData.find(o => String(o.id) === String(id));
-      if (item) {
-        totalHarga += Number(item.harga) * qty;
-        itemsArray.push({ id: item.id, nama: item.nama, qty: qty });
-        summaryParts.push(`${qty}x ${item.nama}`);
+    if (!window._checkoutIdempotencyKey) {
+      window._checkoutIdempotencyKey = 'IDEMP-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+    }
+
+    try {
+      const res = await apiPost({
+        action: 'checkout',
+        idempotency_key: window._checkoutIdempotencyKey,
+        metode: document.getElementById('metodeBayar').value,
+        items: itemsArray
+      });
+
+      cart = {};
+      window._checkoutIdempotencyKey = null;
+      invalidateDataCache();
+
+      if (res.status_transaksi === 'GAGAL_ALAT') {
+        showToast(`Log Gagal Alat ${res.id_nota} tercatat (Rp 0).`, 'info');
+      } else {
+        showToast(`Nota ${res.id_nota} berhasil tersimpan!`, 'success');
       }
-    });
-
-    const now = new Date();
-    const waktuStr = now.toISOString().slice(0, 19).replace('T', ' ');
-    const notaId = 'NOTA-' + String(now.getHours()).padStart(2,'0') + String(now.getMinutes()).padStart(2,'0') + String(now.getSeconds()).padStart(2,'0');
-
-    await postToSheets({
-      action: 'checkout',
-      id_nota: notaId,
-      waktu: waktuStr,
-      kasir: user.nama_profil,
-      ringkasan_item: summaryParts.join('; '),
-      total: totalHarga,
-      metode: document.getElementById('metodeBayar').value,
-      items: itemsArray
-    });
-
-    alert(`Transaksi ${notaId} berhasil! Stok rak otomatis terpotong.`);
-    window.location.replace('beranda.html');
+      setTimeout(() => window.location.replace('beranda.html'), 800);
+    } catch (err) {
+      isSubmitting = false;
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-check mr-1.5"></i> Coba Simpan Ulang';
+      showToast(err.message || 'Gagal menyimpan transaksi. Periksa koneksi.', 'error');
+    }
   }
 </script>
 </body>

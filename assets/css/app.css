@@ -1,0 +1,40 @@
+/* Konfigurasi tata letak App Shell 100dvh agar pas di layar ponsel tanpa scroll berlebih */ 
+html, body { 
+    height: 100%; 
+    margin: 0; 
+    overflow: hidden; 
+    font-family: 'Poppins', sans-serif; 
+    background-color: #E2E8F0; 
+    color: #0F172A; 
+    -webkit-tap-highlight-color: transparent; 
+}
+
+/* Bingkai utama tampilan mobile-first */ 
+.mobile-shell { 
+    width: 100%; 
+    max-width: 412px; 
+    height: 100vh; height: 100dvh; 
+    background: #F8FAFC; 
+    margin: 0 auto; 
+    position: relative; 
+    display: flex; 
+    flex-direction: column; 
+    overflow: hidden; 
+}
+
+/* Kartu standar MedTrack */ 
+.med-card { 
+    background: #FFFFFF; 
+    border: 1px solid #E2E8F0; 
+    border-radius: 14px; 
+}
+
+/* Menyembunyikan scrollbar pada area scroll internal agar tampilan tetap bersih */ 
+.no-scrollbar::-webkit-scrollbar { 
+    display: none; 
+}
+
+.no-scrollbar { 
+    -ms-overflow-style: none; 
+    scrollbar-width: none; 
+}
