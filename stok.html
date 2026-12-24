@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Stok & Expired — MedTrack Mobile</title>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
@@ -18,13 +18,13 @@
         <h2 class="text-sm font-extrabold text-slate-900">Stok &amp; Kedaluwarsa</h2>
         <p id="stokSubtitle" class="text-[11px] text-slate-400">Memuat inventaris...</p>
       </div>
-      <button type="button" id="btnOpenModalStok" onclick="openTambahModal()" class="hidden px-3 py-1.5 rounded-xl bg-teal-600 text-white text-[11px] font-bold flex items-center gap-1.5 cursor-pointer">
+      <button type="button" id="btnOpenModalStok" onclick="openAppModal('modalTambah')" class="hidden px-3 py-1.5 rounded-xl bg-teal-600 text-white text-[11px] font-bold flex items-center gap-1.5 cursor-pointer">
         <i class="fa-solid fa-plus"></i> Stok Masuk
       </button>
     </div>
 
     <div class="relative">
-      <input type="text" id="searchStok" oninput="onSearchStok()" placeholder="Cari nama obat, rak, atau supplier..."
+      <input type="text" id="searchStok" oninput="onSearchStok()" aria-label="Cari nama obat, rak, atau supplier" placeholder="Cari nama obat, rak, atau supplier..."
         class="w-full h-9 bg-slate-100 border border-slate-200 rounded-xl pl-8 pr-4 text-xs font-medium focus:outline-none focus:border-teal-600 focus:bg-white" />
       <i class="fa-solid fa-magnifying-glass text-slate-400 text-[11px] absolute left-3 top-1/2 -translate-y-1/2"></i>
     </div>
@@ -41,13 +41,13 @@
 
   <!-- Modal Tambah Stok / Layanan -->
   <div id="modalTambah" class="app-modal hidden absolute inset-0 bg-slate-900/60 z-40 flex items-end justify-center">
-    <div class="w-full bg-white rounded-t-3xl p-5 space-y-3">
+    <div class="w-full bg-white rounded-t-3xl p-5 space-y-3 max-h-[85dvh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <h3 class="text-sm font-extrabold text-slate-900">Input Item Baru</h3>
-        <button type="button" onclick="document.getElementById('modalTambah').classList.add('hidden')" class="text-xs font-bold text-slate-400 cursor-pointer">Tutup</button>
+        <button type="button" onclick="closeAppModal('modalTambah')" class="text-xs font-bold text-slate-400 cursor-pointer">Tutup</button>
       </div>
       <div class="space-y-2.5 text-xs">
-        <select id="inTipe" onchange="toggleFormTipe()" class="w-full h-10 bg-slate-100 border border-slate-200 rounded-xl px-3 font-bold text-slate-800">
+        <select id="inTipe" onchange="toggleFormTipe()" aria-label="Jenis Item" class="w-full h-10 bg-slate-100 border border-slate-200 rounded-xl px-3 font-bold text-slate-800">
           <option value="OBAT">Jenis: Produk Obat / Herbal</option>
           <option value="LAYANAN">Jenis: Layanan Cek Kesehatan</option>
         </select>
@@ -55,7 +55,7 @@
         <div id="obatOnlyFields" class="space-y-2.5">
           <div class="grid grid-cols-2 gap-2">
             <input type="number" min="1" id="inStok" placeholder="Jumlah Stok" class="w-full h-10 bg-slate-50 border border-slate-200 rounded-xl px-3" />
-            <select id="inSatuan" class="w-full h-10 bg-slate-50 border border-slate-200 rounded-xl px-2.5">
+            <select id="inSatuan" aria-label="Satuan Obat" class="w-full h-10 bg-slate-50 border border-slate-200 rounded-xl px-2.5">
               <option value="strip">strip</option>
               <option value="botol">botol</option>
               <option value="sachet">sachet</option>
@@ -64,13 +64,19 @@
           </div>
           <div class="grid grid-cols-2 gap-2">
             <input type="text" id="inRak" placeholder="Lokasi Rak (Rak C2)" class="w-full h-10 bg-slate-50 border border-slate-200 rounded-xl px-3" />
-            <select id="inSupplier" class="w-full h-10 bg-slate-50 border border-slate-200 rounded-xl px-2.5">
+            <select id="inSupplier" aria-label="Supplier Khusus" class="w-full h-10 bg-slate-50 border border-slate-200 rounded-xl px-2.5">
               <option value="">Belanja Obat Biasa</option>
             </select>
           </div>
-          <div>
-            <label class="block text-[10px] font-bold text-slate-500 mb-1">Tanggal Kedaluwarsa</label>
-            <input type="date" id="inEd" class="w-full h-10 bg-slate-50 border border-slate-200 rounded-xl px-3" />
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="inEd" class="block text-[10px] font-bold text-slate-500 mb-1">Tanggal Kedaluwarsa</label>
+              <input type="date" id="inEd" class="w-full h-10 bg-slate-50 border border-slate-200 rounded-xl px-3" />
+            </div>
+            <div>
+              <label for="inMinStok" class="block text-[10px] font-bold text-slate-500 mb-1">Batas Min. Stok</label>
+              <input type="number" min="0" id="inMinStok" value="10" class="w-full h-10 bg-slate-50 border border-slate-200 rounded-xl px-3" />
+            </div>
           </div>
         </div>
         <input type="number" min="1" id="inHarga" placeholder="Harga Jual / Tarif Layanan (Rp)" class="w-full h-10 bg-slate-50 border border-slate-200 rounded-xl px-3" />
@@ -89,7 +95,8 @@
 <script src="assets/js/navigation.js"></script>
 <script>
   const user = requireAuth();
-  const MAX_RENDER = 20;
+  const PAGE_STEP = 20;
+  let visibleLimit = PAGE_STEP;
   let allObat = [];
   let supplierMap = {};
   const urlParams = new URLSearchParams(window.location.search);
@@ -100,15 +107,20 @@
     renderBottomNav('stok');
     initMobileNavigation();
 
-    if (canManageStockAndReports(user)) {
+    // Set batas minimum input tanggal kedaluwarsa ke hari ini (WIB)
+    document.getElementById('inEd').min = getTodayWIB();
+
+    if (canManageStock(user)) {
       document.getElementById('btnOpenModalStok').classList.remove('hidden');
     }
 
-    loadAppData().then(data => {
+    function hydrateStokData(data) {
       allObat = (data.obat || []).filter(o => o.tipe !== 'LAYANAN');
       const suppliers = data.supplier || [];
 
       const selectSup = document.getElementById('inSupplier');
+      selectSup.innerHTML = '<option value="">Belanja Obat Biasa</option>';
+      supplierMap = {};
       suppliers.forEach(s => {
         supplierMap[s.id_supplier] = s;
         const opt = document.createElement('option');
@@ -117,12 +129,13 @@
         selectSup.appendChild(opt);
       });
 
-      setFilter(activeFilter);
-    }).catch(err => showToast(err.message, 'error'));
-  }
+      setFilter(activeFilter, false);
+    }
 
-  function openTambahModal() {
-    document.getElementById('modalTambah').classList.remove('hidden');
+    loadAppData({
+      endpoint: 'getCatalog',
+      onRevalidated: hydrateStokData
+    }).then(hydrateStokData).catch(err => showToast(err.message, 'error'));
   }
 
   function toggleFormTipe() {
@@ -131,12 +144,20 @@
   }
 
   function onSearchStok() {
+    visibleLimit = PAGE_STEP;
     clearTimeout(stokTimer);
-    stokTimer = setTimeout(() => setFilter(activeFilter), 120);
+    stokTimer = setTimeout(() => setFilter(activeFilter, false), 120);
   }
 
-  function setFilter(f) {
+  function loadMoreStok() {
+    visibleLimit += PAGE_STEP;
+    setFilter(activeFilter, false);
+  }
+
+  function setFilter(f, resetLimit = true) {
     activeFilter = f;
+    if (resetLimit) visibleLimit = PAGE_STEP;
+
     document.getElementById('btnAll').className = `px-3 py-1 rounded-xl text-[11px] font-bold cursor-pointer ${f==='all' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'}`;
     document.getElementById('btnExp').className = `px-3 py-1 rounded-xl text-[11px] font-bold cursor-pointer ${f==='expired' ? 'bg-rose-600 text-white' : 'bg-slate-100 text-slate-600'}`;
     document.getElementById('btnLow').className = `px-3 py-1 rounded-xl text-[11px] font-bold cursor-pointer ${f==='low' ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-600'}`;
@@ -148,16 +169,17 @@
       const edStr = String(o.tgl_expired || '').substring(0, 10);
       const diff = edStr ? Math.ceil((new Date(edStr + 'T00:00:00') - todayWIB) / 86400000) : 999;
       const sup = supplierMap[o.id_supplier] || null;
-      return { ...o, edStr, daysLeft: diff, supplier: sup };
+      const minStok = Number(o.stok_minimum || 10);
+      return { ...o, edStr, daysLeft: diff, supplier: sup, minStok };
     }).filter(o => {
       const supName = o.supplier ? o.supplier.nama_supplier.toLowerCase() : '';
       if (q && !String(o.nama).toLowerCase().includes(q) && !String(o.rak).toLowerCase().includes(q) && !supName.includes(q)) return false;
       if (f === 'expired') return o.daysLeft <= 30;
-      if (f === 'low') return Number(o.stok) <= 10;
+      if (f === 'low') return Number(o.stok) <= o.minStok;
       return true;
     });
 
-    const visibleItems = matched.slice(0, MAX_RENDER);
+    const visibleItems = matched.slice(0, visibleLimit);
     document.getElementById('stokSubtitle').textContent = `Menampilkan ${visibleItems.length} dari ${matched.length} obat`;
 
     let html = visibleItems.map(o => {
@@ -173,7 +195,7 @@
         <div class="med-card p-3 flex items-center justify-between gap-2">
           <div class="min-w-0">
             <h4 class="text-xs font-extrabold text-slate-900 truncate">${escapeHTML(o.nama)}</h4>
-            <p class="text-[11px] text-slate-500 mt-0.5">Sisa: <strong class="${Number(o.stok)<=10 ? 'text-rose-600':'text-slate-800'}">${escapeHTML(o.stok)} ${escapeHTML(o.satuan)}</strong> · ${escapeHTML(o.rak)}</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Sisa: <strong class="${Number(o.stok) <= o.minStok ? 'text-rose-600':'text-slate-800'}">${escapeHTML(o.stok)} ${escapeHTML(o.satuan)}</strong> · ${escapeHTML(o.rak)}</p>
             <div class="flex items-center gap-2 mt-1 flex-wrap">
               <span class="text-[11px] font-bold text-teal-700">${formatRupiah(o.harga)}</span>
               ${o.supplier ? `
@@ -187,8 +209,11 @@
         </div>`;
     }).join('');
 
-    if (matched.length > MAX_RENDER) {
-      html += `<p class="text-center text-[11px] text-slate-400 py-2">Menampilkan 20 teratas. Gunakan kolom cari untuk item lainnya.</p>`;
+    if (matched.length > visibleLimit) {
+      html += `
+        <button type="button" onclick="loadMoreStok()" class="w-full py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-teal-700 hover:bg-teal-50 cursor-pointer">
+          Muat Lebih Banyak (${matched.length - visibleLimit} obat tersisa)
+        </button>`;
     }
 
     document.getElementById('stokListContainer').innerHTML = html || '<div class="med-card p-6 text-center text-xs text-slate-400">Tidak ada obat pada kategori ini.</div>';
@@ -200,14 +225,21 @@
     const stok = Number(document.getElementById('inStok').value);
     const harga = Number(document.getElementById('inHarga').value);
     const tgl_expired = document.getElementById('inEd').value;
+    const stok_minimum = Number(document.getElementById('inMinStok').value || 10);
 
-    if (!nama || harga <= 0) {
+    if (!nama || isNaN(harga) || harga <= 0) {
       showToast('Nama item dan harga jual (> 0) wajib diisi!', 'error');
       return;
     }
-    if (tipe === 'OBAT' && (stok <= 0 || !tgl_expired)) {
-      showToast('Stok (> 0) dan tanggal kedaluwarsa wajib diisi!', 'error');
-      return;
+    if (tipe === 'OBAT') {
+      if (isNaN(stok) || stok <= 0 || !tgl_expired) {
+        showToast('Stok (> 0) dan tanggal kedaluwarsa wajib diisi!', 'error');
+        return;
+      }
+      if (tgl_expired < getTodayWIB()) {
+        showToast('Tanggal kedaluwarsa tidak boleh sebelum hari ini!', 'error');
+        return;
+      }
     }
 
     const btn = document.getElementById('btnSimpanStok');
@@ -224,6 +256,7 @@
         harga,
         rak: document.getElementById('inRak').value.trim() || 'Rak A1',
         tgl_expired,
+        stok_minimum,
         id_supplier: document.getElementById('inSupplier').value
       });
 

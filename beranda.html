@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Beranda — MedTrack Mobile</title>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
@@ -16,9 +16,14 @@
 
   <!-- Konten Utama -->
   <main class="flex-1 overflow-y-auto no-scrollbar px-5 py-3 space-y-3">
+    <div id="syncStatusBar" class="flex items-center justify-between text-[10px] font-semibold text-slate-400 px-1">
+      <span id="connIndicator"><i class="fa-solid fa-circle text-emerald-500 text-[7px] mr-1"></i>Terhubung ke Server</span>
+      <span id="lastSyncText">Menyinkronkan...</span>
+    </div>
+
     <div class="grid grid-cols-2 gap-2.5">
       <div class="med-card p-3.5">
-        <span class="text-[11px] font-semibold text-slate-500">Total Omzet</span>
+        <span class="text-[11px] font-semibold text-slate-500">Omzet Penjualan Sah</span>
         <p id="omzetText" class="text-[15px] font-extrabold text-slate-900 mt-0.5">Memuat...</p>
         <p class="text-[10px] font-semibold text-emerald-600 mt-0.5"><i class="fa-solid fa-shield-halved mr-1"></i>Terverifikasi</p>
       </div>
@@ -36,7 +41,7 @@
           <span class="text-[10px] font-bold uppercase tracking-wider text-teal-100">Kasir &amp; Layanan</span>
           <h3 class="text-sm font-extrabold">Layani Obat &amp; Cek Kesehatan</h3>
         </div>
-        <img src="https://cdn-icons-png.flaticon.com/512/3144/3144456.png" alt="Kasir" class="w-7 h-7 brightness-0 invert" />
+        <img src="https://cdn-icons-png.flaticon.com/512/3144/3144456.png" alt="Ikon Kasir" class="w-7 h-7 brightness-0 invert" />
       </div>
       <div class="grid grid-cols-2 gap-2">
         <a href="kasir.html" class="h-10 bg-white text-teal-700 text-xs font-extrabold rounded-xl flex items-center justify-center gap-1.5">
@@ -62,7 +67,7 @@
       <i class="fa-solid fa-chevron-right text-rose-400 text-xs"></i>
     </a>
 
-    <div>
+    <div id="recentSection">
       <div class="flex items-center justify-between mb-1.5">
         <h3 class="text-xs font-extrabold text-slate-800">Aktivitas Terakhir</h3>
         <a href="laporan.html" class="text-[11px] font-bold text-teal-600">Semua Nota</a>
@@ -87,13 +92,41 @@
     initMobileNavigation({ isDashboard: true });
     document.getElementById('kasirSubText').textContent = 'Kasir: ' + user.nama_profil;
 
-    loadAppData(true).then(data => {
+    const allowedReports = canViewReports(user);
+    if (!allowedReports) {
+      document.getElementById('omzetText').textContent = 'Akses Terbatas';
+      document.getElementById('notaText').textContent = 'Mode Kasir';
+      document.getElementById('recentSection').classList.add('hidden');
+    }
+
+    function renderDashboardData(data) {
       const obat = (data.obat || []).filter(o => o.tipe !== 'LAYANAN');
       const tx = data.transaksi || [];
 
-      const totalOmzet = tx.reduce((s, item) => s + (Number(item.total) || 0), 0);
-      document.getElementById('omzetText').textContent = formatRupiah(totalOmzet);
-      document.getElementById('notaText').textContent = tx.length + ' Nota';
+      if (allowedReports) {
+        const validTx = tx.filter(t => String(t.status_transaksi || 'BERHASIL').toUpperCase() !== 'GAGAL_ALAT');
+        const totalOmzet = validTx.reduce((s, item) => s + (Number(item.total) || 0), 0);
+        document.getElementById('omzetText').textContent = formatRupiah(totalOmzet);
+        document.getElementById('notaText').textContent = tx.length + ' Nota';
+
+        const latest = [...tx].reverse().slice(0, 3);
+        document.getElementById('recentTxList').innerHTML = latest.length
+          ? latest.map(t => {
+            const isFailedTool = String(t.status_transaksi || '').toUpperCase() === 'GAGAL_ALAT';
+            return `
+              <div class="med-card px-3 py-2.5 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <p class="text-[11px] font-extrabold text-slate-900">${escapeHTML(t.id_nota)} · <span class="text-teal-700">${escapeHTML(t.kasir)}</span></p>
+                    ${isFailedTool ? '<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[8px] font-extrabold">Gagal Alat</span>' : ''}
+                  </div>
+                  <p class="text-[10px] text-slate-500 truncate">${escapeHTML(t.ringkasan_item)}</p>
+                </div>
+                <strong class="text-xs font-extrabold ${isFailedTool ? 'text-rose-600' : 'text-slate-900'} shrink-0">${formatRupiah(t.total)}</strong>
+              </div>`;
+          }).join('')
+          : '<div class="med-card p-3 text-center text-[11px] text-slate-400">Belum ada transaksi tercatat.</div>';
+      }
 
       const todayWIB = new Date(getTodayWIB() + 'T00:00:00');
       let expCount = 0;
@@ -105,24 +138,18 @@
       });
       document.getElementById('expiredText').textContent = expCount + ' Obat Hampir Expired';
 
-      const latest = [...tx].reverse().slice(0, 3);
-      document.getElementById('recentTxList').innerHTML = latest.length
-        ? latest.map(t => {
-          const isFailedTool = String(t.status_transaksi || '').toUpperCase() === 'GAGAL_ALAT';
-          return `
-            <div class="med-card px-3 py-2.5 flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <div class="flex items-center gap-1.5">
-                  <p class="text-[11px] font-extrabold text-slate-900">${escapeHTML(t.id_nota)} · <span class="text-teal-700">${escapeHTML(t.kasir)}</span></p>
-                  ${isFailedTool ? '<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[8px] font-extrabold">Gagal Alat</span>' : ''}
-                </div>
-                <p class="text-[10px] text-slate-500 truncate">${escapeHTML(t.ringkasan_item)}</p>
-              </div>
-              <strong class="text-xs font-extrabold ${isFailedTool ? 'text-rose-600' : 'text-slate-900'} shrink-0">${formatRupiah(t.total)}</strong>
-            </div>`;
-        }).join('')
-        : '<div class="med-card p-3 text-center text-[11px] text-slate-400">Belum ada transaksi tercatat.</div>';
-    }).catch(err => showToast(err.message, 'error'));
+      const syncTime = data.server_time_wib ? String(data.server_time_wib).slice(11, 16) + ' WIB' : 'Baru saja';
+      document.getElementById('lastSyncText').textContent = 'Sync: ' + syncTime;
+      document.getElementById('connIndicator').innerHTML = '<i class="fa-solid fa-circle text-emerald-500 text-[7px] mr-1"></i>Online';
+    }
+
+    loadAppData({
+      endpoint: allowedReports ? 'getAll' : 'getCatalog',
+      onRevalidated: renderDashboardData
+    }).then(renderDashboardData).catch(err => {
+      document.getElementById('connIndicator').innerHTML = '<i class="fa-solid fa-circle text-amber-500 text-[7px] mr-1"></i>Offline / Cache';
+      showToast(err.message, 'error');
+    });
   }
 </script>
 </body>

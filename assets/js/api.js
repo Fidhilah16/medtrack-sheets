@@ -1,5 +1,14 @@
 const SHEETS_API_URL = 'https://script.google.com/macros/s/AKfycbytL1INTTHa_hDr6Gt1YsxqxgqDQfLSNlyacvNSarBCvrK-ZM9bscfamtIrr5-D-rda/exec';
-const DB_CACHE_KEY = 'medtrack_db_cache_v2';
+const CACHE_TTL_MS = 5 * 60 * 1000; // TTL 5 menit per akun pengguna (CACHE-001)
+
+/**
+ * Menghasilkan kunci cache terpisah per pengguna aktif agar data tidak bocor antar akun.
+ */
+function getUserCacheKey() {
+  const session = getSession();
+  const userId = (session && session.user && session.user.id_pengguna) ? session.user.id_pengguna : 'anon';
+  return `medtrack_cache_${userId}`;
+}
 
 /**
  * Pembungkus fetch dengan batas waktu (timeout) agar aplikasi tidak macet saat sinyal lemah.
@@ -39,8 +48,7 @@ async function apiGet(action, params = {}) {
 }
 
 /**
- * Mengirim permintaan POST ke Google Apps Script tanpa mode no-cors
- * sehingga respons konfirmasi penyimpanan dapat diverifikasi secara penuh.
+ * Mengirim permintaan POST ke Google Apps Script dengan respons JSON terverifikasi.
  */
 async function apiPost(payload) {
   const session = getSession();
@@ -68,34 +76,69 @@ async function apiPost(payload) {
   return data;
 }
 
-/**
- * Memuat data aplikasi menggunakan pola Stale-While-Revalidate.
- */
-async function loadAppData(forceRefresh = false) {
-  const cachedRaw = localStorage.getItem(DB_CACHE_KEY);
-  const cachedData = cachedRaw ? JSON.parse(cachedRaw) : null;
-
-  if (!forceRefresh && cachedData && Array.isArray(cachedData.obat) && cachedData.obat.length > 0) {
-    apiGet('getAll').then(fresh => {
-      if (fresh && fresh.status === 'success') {
-        localStorage.setItem(DB_CACHE_KEY, JSON.stringify(fresh));
-      }
-    }).catch(() => {});
-    return cachedData;
+function readValidCache() {
+  try {
+    const key = getUserCacheKey();
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !parsed.cached_at || !parsed.data || !Array.isArray(parsed.data.obat)) {
+      localStorage.removeItem(key);
+      return null;
+    }
+    if (Date.now() - Number(parsed.cached_at) > CACHE_TTL_MS) {
+      localStorage.removeItem(key);
+      return null;
+    }
+    return parsed;
+  } catch (e) {
+    localStorage.removeItem(getUserCacheKey());
+    return null;
   }
+}
 
-  const fresh = await apiGet('getAll');
-  if (fresh && fresh.status === 'success') {
-    localStorage.setItem(DB_CACHE_KEY, JSON.stringify(fresh));
-    return fresh;
-  }
-
-  return cachedData || { obat: [], transaksi: [], supplier: [] };
+function writeValidCache(data) {
+  try {
+    localStorage.setItem(getUserCacheKey(), JSON.stringify({
+      cached_at: Date.now(),
+      data: data
+    }));
+  } catch (e) {}
 }
 
 /**
- * Menghapus cache lokal agar halaman berikutnya menarik data terbaru dari server.
+ * Memuat data aplikasi per akun dengan TTL 5 menit serta callback pembaruan UI saat revalidasi selesai.
+ */
+async function loadAppData(options = {}) {
+  const { forceRefresh = false, endpoint = 'getAll', onRevalidated = null } =
+    typeof options === 'boolean' ? { forceRefresh: options } : options;
+
+  const cachedEntry = !forceRefresh ? readValidCache() : null;
+
+  if (cachedEntry && cachedEntry.data.obat.length > 0) {
+    apiGet(endpoint).then(fresh => {
+      if (fresh && fresh.status === 'success') {
+        writeValidCache(fresh);
+        if (typeof onRevalidated === 'function') {
+          onRevalidated(fresh);
+        }
+      }
+    }).catch(() => {});
+    return { ...cachedEntry.data, _fromCache: true, _cachedAt: cachedEntry.cached_at };
+  }
+
+  const fresh = await apiGet(endpoint);
+  if (fresh && fresh.status === 'success') {
+    writeValidCache(fresh);
+    return { ...fresh, _fromCache: false, _cachedAt: Date.now() };
+  }
+
+  return (cachedEntry && cachedEntry.data) || { obat: [], transaksi: [], supplier: [] };
+}
+
+/**
+ * Menghapus cache lokal akun aktif agar halaman berikutnya menarik data terbaru dari server.
  */
 function invalidateDataCache() {
-  localStorage.removeItem(DB_CACHE_KEY);
-} 
+  localStorage.removeItem(getUserCacheKey());
+}

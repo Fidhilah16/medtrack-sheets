@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Laporan — MedTrack Mobile</title>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
@@ -12,18 +12,37 @@
 <body>
 <div class="mobile-shell">
   <!-- Header Tetap di Atas -->
-  <header class="shrink-0 px-5 py-3.5 bg-white border-b border-slate-100 flex items-center justify-between z-20">
-    <div>
-      <h2 class="text-sm font-extrabold text-slate-900">Laporan &amp; Restock</h2>
-      <p class="text-[11px] text-slate-400">Rekap otomatis dari Google Sheets</p>
+  <header class="shrink-0 px-5 py-3 bg-white border-b border-slate-100 z-20 space-y-2">
+    <div class="flex items-center justify-between">
+      <div>
+        <h2 class="text-sm font-extrabold text-slate-900">Laporan &amp; Restock</h2>
+        <p class="text-[11px] text-slate-400">Rekap terverifikasi zona waktu WIB</p>
+      </div>
+      <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[10px] font-extrabold">WIB Sync</span>
     </div>
-    <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[10px] font-extrabold">WIB Sync</span>
+
+    <!-- Filter Periode Laporan (REP-001) -->
+    <div id="dateFilterBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+      <button type="button" id="dfAll" onclick="setDatePreset('ALL')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold shrink-0 cursor-pointer">Semua</button>
+      <button type="button" id="dfToday" onclick="setDatePreset('TODAY')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold shrink-0 cursor-pointer">Hari Ini</button>
+      <button type="button" id="df7d" onclick="setDatePreset('7D')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold shrink-0 cursor-pointer">7 Hari</button>
+      <button type="button" id="dfMonth" onclick="setDatePreset('MONTH')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold shrink-0 cursor-pointer">Bulan Ini</button>
+      <button type="button" id="dfCustom" onclick="setDatePreset('CUSTOM')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold shrink-0 cursor-pointer">Rentang</button>
+    </div>
+
+    <div id="customRangeInputs" class="hidden grid grid-cols-2 gap-2 pt-0.5">
+      <input type="date" id="dateFrom" onchange="renderLaporan()" aria-label="Tanggal mulai" class="h-8 bg-slate-100 border border-slate-200 rounded-lg px-2 text-[11px]" />
+      <input type="date" id="dateTo" onchange="renderLaporan()" aria-label="Tanggal selesai" class="h-8 bg-slate-100 border border-slate-200 rounded-lg px-2 text-[11px]" />
+    </div>
   </header>
 
   <!-- Konten Laporan -->
   <main class="flex-1 overflow-y-auto no-scrollbar px-5 py-3.5 space-y-3.5">
     <div id="financialCard" class="med-card p-3.5 space-y-2.5">
-      <span class="text-xs font-bold text-slate-500">Total Pemasukan Tercatat</span>
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-bold text-slate-500">Omzet Penjualan Sah</span>
+        <span id="failedToolBadge" class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 text-[10px] font-extrabold">0 Log Gagal Alat</span>
+      </div>
       <p id="repTotal" class="text-xl font-extrabold text-slate-900">Rp 0</p>
       <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
         <div class="bg-slate-50 rounded-xl p-2">
@@ -38,12 +57,12 @@
     </div>
 
     <div>
-      <h3 class="text-xs font-extrabold text-slate-800 mb-1.5">Rekomendasi Restock (Stok &le; 10)</h3>
+      <h3 class="text-xs font-extrabold text-slate-800 mb-1.5">Rekomendasi Restock</h3>
       <div id="restockContainer" class="space-y-1.5"></div>
     </div>
 
-    <div>
-      <h3 class="text-xs font-extrabold text-slate-800 mb-1.5">Riwayat Nota &amp; Log Cek Terbaru</h3>
+    <div id="notaSection">
+      <h3 class="text-xs font-extrabold text-slate-800 mb-1.5">Riwayat Nota &amp; Log Cek</h3>
       <div id="notaContainer" class="space-y-1.5"></div>
     </div>
   </main>
@@ -58,71 +77,115 @@
 <script src="assets/js/navigation.js"></script>
 <script>
   const user = requireAuth();
+  let cachedObat = [];
+  let cachedTx = [];
+  let supplierMap = {};
+  let datePreset = 'ALL';
+
   if (user) {
     renderBottomNav('laporan');
     initMobileNavigation();
 
-    if (!canManageStockAndReports(user)) {
+    const allowedReports = canViewReports(user);
+    if (!allowedReports) {
+      document.getElementById('dateFilterBar').classList.add('hidden');
+      document.getElementById('notaSection').classList.add('hidden');
       document.getElementById('financialCard').innerHTML = `
         <p class="text-xs font-bold text-slate-500 text-center py-2">
-          <i class="fa-solid fa-lock mr-1 text-slate-400"></i> Ringkasan omzet hanya dapat diakses oleh Pemilik Toko.
+          <i class="fa-solid fa-lock mr-1 text-slate-400"></i> Ringkasan omzet dan riwayat keuangan hanya dapat diakses oleh Pemilik Toko.
         </p>`;
     }
 
-    loadAppData(true).then(data => {
-      const obat = (data.obat || []).filter(o => o.tipe !== 'LAYANAN');
-      const tx = [...(data.transaksi || [])].reverse();
-      const suppliers = data.supplier || [];
-      const supplierMap = {};
-      suppliers.forEach(s => supplierMap[s.id_supplier] = s);
+    setDatePreset('ALL', false);
 
-      if (canManageStockAndReports(user)) {
-        let all = 0, tunai = 0, qris = 0;
-        tx.forEach(t => {
-          const nom = Number(t.total) || 0;
-          all += nom;
-          const m = String(t.metode).toUpperCase().trim();
-          if (m === 'QRIS') qris += nom;
-          else if (m === 'TUNAI') tunai += nom;
-        });
+    function hydrateLaporan(data) {
+      cachedObat = (data.obat || []).filter(o => o.tipe !== 'LAYANAN');
+      cachedTx = [...(data.transaksi || [])].reverse();
+      supplierMap = {};
+      (data.supplier || []).forEach(s => supplierMap[s.id_supplier] = s);
+      renderLaporan();
+    }
 
-        document.getElementById('repTotal').textContent = formatRupiah(all);
-        document.getElementById('repTunai').textContent = formatRupiah(tunai);
-        document.getElementById('repQris').textContent = formatRupiah(qris);
+    loadAppData({
+      endpoint: allowedReports ? 'getAll' : 'getCatalog',
+      onRevalidated: hydrateLaporan
+    }).then(hydrateLaporan).catch(err => showToast(err.message, 'error'));
+  }
+
+  function setDatePreset(preset, shouldRender = true) {
+    datePreset = preset;
+    const map = { ALL: 'dfAll', TODAY: 'dfToday', '7D': 'df7d', MONTH: 'dfMonth', CUSTOM: 'dfCustom' };
+    Object.entries(map).forEach(([k, id]) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.className = `px-2.5 py-1 rounded-lg text-[10px] font-bold shrink-0 cursor-pointer ${k === preset ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'}`;
       }
+    });
+    document.getElementById('customRangeInputs').classList.toggle('hidden', preset !== 'CUSTOM');
+    if (shouldRender) renderLaporan();
+  }
 
-      const low = obat.filter(o => Number(o.stok) <= 10);
-      document.getElementById('restockContainer').innerHTML = low.length
-        ? low.map(r => {
-          const sup = supplierMap[r.id_supplier] || null;
-          const waLink = sup ? buildWaSupplierUrl(sup, r.nama, r.stok, r.satuan) : '';
-          return `
-            <div class="med-card px-3.5 py-2.5 flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <p class="text-xs font-bold text-slate-800 truncate">${escapeHTML(r.nama)}</p>
-                <p class="text-[10px] text-slate-400">${escapeHTML(r.rak)} ${sup ? '· Supplier: ' + escapeHTML(sup.nama_supplier) : ''}</p>
-              </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <span class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 text-[10px] font-extrabold">Sisa ${escapeHTML(r.stok)}</span>
-                ${sup ? `
-                  <a href="${escapeHTML(waLink)}" target="_blank" rel="noopener noreferrer" title="Pesan ke ${escapeHTML(sup.nama_supplier)}" class="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center">
-                    <i class="fa-brands fa-whatsapp text-xs"></i>
-                  </a>
-                ` : ''}
-              </div>
-            </div>`;
-        }).join('')
-        : '<div class="med-card p-3 text-center text-[11px] text-slate-400">Semua stok obat aman (&gt; 10).</div>';
+  function filterTransactionsByDate(txList) {
+    if (datePreset === 'ALL') return txList;
+    const todayStr = getTodayWIB();
+    const todayDate = new Date(todayStr + 'T00:00:00');
 
-      document.getElementById('notaContainer').innerHTML = tx.length
-        ? tx.slice(0, 15).map(t => {
+    return txList.filter(t => {
+      const txDateStr = String(t.waktu || '').substring(0, 10);
+      if (!txDateStr) return false;
+      if (datePreset === 'TODAY') return txDateStr === todayStr;
+      if (datePreset === 'MONTH') return txDateStr.slice(0, 7) === todayStr.slice(0, 7);
+      if (datePreset === '7D') {
+        const d = new Date(txDateStr + 'T00:00:00');
+        const diffDays = Math.floor((todayDate - d) / 86400000);
+        return diffDays >= 0 && diffDays <= 6;
+      }
+      if (datePreset === 'CUSTOM') {
+        const from = document.getElementById('dateFrom').value;
+        const to = document.getElementById('dateTo').value;
+        if (from && txDateStr < from) return false;
+        if (to && txDateStr > to) return false;
+        return true;
+      }
+      return true;
+    });
+  }
+
+  function renderLaporan() {
+    if (canViewReports(user)) {
+      const filteredTx = filterTransactionsByDate(cachedTx);
+      let all = 0, tunai = 0, qris = 0, failedToolLogs = 0;
+
+      filteredTx.forEach(t => {
+        const status = String(t.status_transaksi || 'BERHASIL').toUpperCase().trim();
+        if (status === 'GAGAL_ALAT') {
+          failedToolLogs++;
+          return;
+        }
+        const nom = Number(t.total) || 0;
+        all += nom;
+        const m = String(t.metode).toUpperCase().trim();
+        if (m === 'QRIS') qris += nom;
+        else if (m === 'TUNAI') tunai += nom;
+      });
+
+      document.getElementById('repTotal').textContent = formatRupiah(all);
+      document.getElementById('repTunai').textContent = formatRupiah(tunai);
+      document.getElementById('repQris').textContent = formatRupiah(qris);
+      document.getElementById('failedToolBadge').textContent = `${failedToolLogs} Log Gagal Alat`;
+
+      document.getElementById('notaContainer').innerHTML = filteredTx.length
+        ? filteredTx.slice(0, 25).map(t => {
           const isFailedTool = String(t.status_transaksi || '').toUpperCase() === 'GAGAL_ALAT';
+          const kasirBadge = t.id_pengguna
+            ? `${escapeHTML(t.kasir)} (${escapeHTML(t.id_pengguna)})`
+            : escapeHTML(t.kasir);
           return `
             <div class="med-card p-3 flex items-center justify-between gap-2 ${isFailedTool ? 'border-rose-200 bg-rose-50/20' : ''}">
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="text-[11px] font-extrabold text-slate-900">${escapeHTML(t.id_nota)}</span>
-                  <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9px] font-bold">${escapeHTML(t.kasir)}</span>
+                  <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9px] font-bold">${kasirBadge}</span>
                   ${isFailedTool ? '<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[9px] font-extrabold">Gagal Alat (Rp 0)</span>' : ''}
                 </div>
                 <p class="text-[10px] text-slate-500 truncate mt-0.5">${escapeHTML(t.ringkasan_item)}</p>
@@ -134,8 +197,31 @@
               </div>
             </div>`;
         }).join('')
-        : '<div class="med-card p-3 text-center text-[11px] text-slate-400">Belum ada riwayat nota.</div>';
-    }).catch(err => showToast(err.message, 'error'));
+        : '<div class="med-card p-3 text-center text-[11px] text-slate-400">Tidak ada nota pada periode ini.</div>';
+    }
+
+    const low = cachedObat.filter(o => Number(o.stok) <= Number(o.stok_minimum || 10));
+    document.getElementById('restockContainer').innerHTML = low.length
+      ? low.map(r => {
+        const sup = supplierMap[r.id_supplier] || null;
+        const waLink = sup ? buildWaSupplierUrl(sup, r.nama, r.stok, r.satuan) : '';
+        return `
+          <div class="med-card px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-slate-800 truncate">${escapeHTML(r.nama)}</p>
+              <p class="text-[10px] text-slate-400">${escapeHTML(r.rak)} ${sup ? '· Supplier: ' + escapeHTML(sup.nama_supplier) : ''}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 text-[10px] font-extrabold">Sisa ${escapeHTML(r.stok)}</span>
+              ${sup ? `
+                <a href="${escapeHTML(waLink)}" target="_blank" rel="noopener noreferrer" aria-label="Pesan via WhatsApp ke ${escapeHTML(sup.nama_supplier)}" title="Pesan ke ${escapeHTML(sup.nama_supplier)}" class="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center">
+                  <i class="fa-brands fa-whatsapp text-xs"></i>
+                </a>
+              ` : ''}
+            </div>
+          </div>`;
+      }).join('')
+      : '<div class="med-card p-3 text-center text-[11px] text-slate-400">Semua stok obat aman di atas batas minimum.</div>';
   }
 </script>
 </body>

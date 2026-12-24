@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Kasir Cepat — MedTrack Mobile</title>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
@@ -11,10 +11,10 @@
 </head>
 <body>
 <div class="mobile-shell">
-  <!-- Header, Pencarian & Tab Kategori (Obat vs Cek Kesehatan) -->
+  <!-- Header, Pencarian & Tab Kategori -->
   <header class="shrink-0 px-5 py-3 bg-white border-b border-slate-100 z-20 space-y-2">
     <div class="flex items-center justify-between">
-      <button type="button" onclick="handleBackFromKasir()" class="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700 cursor-pointer">
+      <button type="button" onclick="handleBackFromKasir()" aria-label="Kembali ke beranda" class="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700 cursor-pointer">
         <i class="fa-solid fa-arrow-left text-xs"></i>
       </button>
       <h2 id="kasirTitle" class="text-sm font-extrabold text-slate-900">Kasir Cepat</h2>
@@ -22,15 +22,15 @@
     </div>
 
     <div class="relative">
-      <input type="text" id="searchObat" oninput="onSearchInput()" placeholder="Ketik nama obat, cek kesehatan, atau rak..."
+      <input type="text" id="searchObat" oninput="onSearchInput()" aria-label="Cari obat atau layanan cek kesehatan" placeholder="Ketik nama obat, cek kesehatan, atau rak..."
         class="w-full h-9 bg-slate-100 border border-slate-200 rounded-xl pl-8 pr-8 text-xs font-medium focus:outline-none focus:border-teal-600 focus:bg-white" />
       <i class="fa-solid fa-magnifying-glass text-slate-400 text-[11px] absolute left-3 top-1/2 -translate-y-1/2"></i>
-      <button type="button" id="btnClearSearch" onclick="clearSearch()" class="hidden text-slate-400 text-xs absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer">
+      <button type="button" id="btnClearSearch" onclick="clearSearch()" aria-label="Hapus pencarian" class="hidden text-slate-400 text-xs absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer">
         <i class="fa-solid fa-circle-xmark"></i>
       </button>
     </div>
 
-    <!-- Filter Kategori: Semua / Obat / Cek Kesehatan -->
+    <!-- Filter Kategori -->
     <div class="flex items-center gap-1.5">
       <button type="button" id="tabAll" onclick="setCategoryTab('ALL')" class="px-3 py-1 rounded-xl text-[11px] font-bold cursor-pointer">Semua</button>
       <button type="button" id="tabObat" onclick="setCategoryTab('OBAT')" class="px-3 py-1 rounded-xl text-[11px] font-bold cursor-pointer">Obat</button>
@@ -40,6 +40,25 @@
     </div>
   </header>
 
+  <!-- Banner Pemulihan Transaksi Tertunda (TRX-001) -->
+  <div id="pendingRecoveryBanner" class="hidden shrink-0 mx-5 mt-3 p-3 rounded-xl bg-amber-50 border border-amber-300 space-y-2">
+    <div class="flex items-start gap-2">
+      <i class="fa-solid fa-clock-rotate-left text-amber-600 text-xs mt-0.5"></i>
+      <div class="min-w-0 flex-1">
+        <p class="text-[11px] font-extrabold text-amber-900">Transaksi Tertunda Terdeteksi</p>
+        <p id="pendingRecoveryText" class="text-[10px] text-amber-700 mt-0.5">Koneksi sempat terputus saat menyimpan nota.</p>
+      </div>
+    </div>
+    <div class="grid grid-cols-2 gap-2">
+      <button type="button" id="btnRetryPending" onclick="recoverPendingCheckout()" class="h-8 rounded-lg bg-amber-600 text-white text-[10px] font-extrabold cursor-pointer">
+        Periksa / Kirim Ulang
+      </button>
+      <button type="button" onclick="dismissPendingCheckout()" class="h-8 rounded-lg bg-white border border-amber-200 text-amber-800 text-[10px] font-bold cursor-pointer">
+        Abaikan
+      </button>
+    </div>
+  </div>
+
   <!-- Katalog Item -->
   <main id="catalogContainer" class="flex-1 overflow-y-auto no-scrollbar px-5 py-3 space-y-2">
     <div class="med-card p-5 text-center text-xs text-slate-400">Menyiapkan katalog...</div>
@@ -48,7 +67,7 @@
   <!-- Sticky Checkout Bar -->
   <div class="shrink-0 bg-white border-t border-slate-200 px-5 py-3 z-30">
     <div class="flex items-center justify-between gap-2 mb-2">
-      <select id="metodeBayar" class="h-9 bg-slate-100 rounded-lg px-2.5 text-xs font-bold text-slate-700">
+      <select id="metodeBayar" aria-label="Metode Pembayaran" class="h-9 bg-slate-100 rounded-lg px-2.5 text-xs font-bold text-slate-700">
         <option value="Tunai">Bayar: Tunai</option>
         <option value="QRIS">Bayar: QRIS</option>
       </select>
@@ -57,22 +76,41 @@
         <strong id="totalPriceText" class="text-sm font-extrabold text-slate-900">Rp 0</strong>
       </div>
     </div>
-    <button type="button" id="btnBayar" onclick="prosesCheckout()" disabled class="w-full h-10 rounded-xl bg-teal-600 disabled:bg-slate-300 text-white text-xs font-extrabold cursor-pointer">
-      <i class="fa-solid fa-check mr-1.5"></i> Selesaikan Transaksi
+    <button type="button" id="btnBayar" onclick="openCheckoutReviewModal()" disabled class="w-full h-10 rounded-xl bg-teal-600 disabled:bg-slate-300 text-white text-xs font-extrabold cursor-pointer">
+      <i class="fa-solid fa-receipt mr-1.5"></i> Tinjau &amp; Selesaikan
     </button>
   </div>
 
-  <!-- Modal Konfirmasi Keluar Jika Keranjang Belum Kosong -->
+  <!-- Modal Konfirmasi Rincian Pembayaran Sebelum Simpan (CASH-001) -->
+  <div id="reviewCheckoutModal" class="app-modal hidden absolute inset-0 bg-slate-900/60 z-50 flex items-end justify-center">
+    <div class="w-full bg-white rounded-t-3xl p-5 space-y-3.5 max-h-[85dvh] overflow-y-auto">
+      <div class="w-10 h-1 bg-slate-300 rounded-full mx-auto"></div>
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-slate-900">Konfirmasi Rincian Transaksi</h3>
+        <button type="button" onclick="closeAppModal('reviewCheckoutModal')" aria-label="Tutup rincian" class="text-xs font-bold text-slate-400 cursor-pointer">Batal</button>
+      </div>
+      <div id="reviewItemsList" class="space-y-1.5 text-xs border-y border-slate-100 py-2.5"></div>
+      <div class="flex items-center justify-between text-xs">
+        <span class="text-slate-500 font-semibold">Metode: <strong id="reviewMetodeText" class="text-slate-800">Tunai</strong></span>
+        <span class="text-slate-500 font-semibold">Total: <strong id="reviewTotalText" class="text-sm font-extrabold text-teal-700">Rp 0</strong></span>
+      </div>
+      <button type="button" id="btnConfirmSaveTx" onclick="prosesCheckout()" class="w-full h-11 rounded-xl bg-teal-600 text-white text-xs font-extrabold cursor-pointer">
+        <i class="fa-solid fa-check mr-1.5"></i> Konfirmasi &amp; Simpan ke Server
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal Konfirmasi Keluar Jika Keranjang Belum Kosong (NAV-001) -->
   <div id="discardCartModal" class="app-modal hidden absolute inset-0 bg-slate-900/60 z-50 flex items-end justify-center">
-    <div class="w-full bg-white rounded-t-3xl p-5 space-y-4">
+    <div class="w-full bg-white rounded-t-3xl p-5 space-y-4 max-h-[85dvh] overflow-y-auto">
       <div class="w-10 h-1 bg-slate-300 rounded-full mx-auto"></div>
       <div>
         <h3 class="text-sm font-extrabold text-slate-900">Batalkan Transaksi di Keranjang?</h3>
         <p class="text-[11px] text-slate-500 mt-1">Masih ada item yang belum disimpan. Jika keluar sekarang, keranjang akan dikosongkan.</p>
       </div>
       <div class="grid grid-cols-2 gap-2.5">
-        <button type="button" onclick="document.getElementById('discardCartModal').classList.add('hidden')" class="h-10 rounded-xl bg-slate-100 text-xs font-extrabold text-slate-700 cursor-pointer">Lanjut Kasir</button>
-        <button type="button" onclick="window.location.replace('beranda.html')" class="h-10 rounded-xl bg-rose-600 text-xs font-extrabold text-white cursor-pointer">Buang &amp; Keluar</button>
+        <button type="button" onclick="closeAppModal('discardCartModal')" class="h-10 rounded-xl bg-slate-100 text-xs font-extrabold text-slate-700 cursor-pointer">Lanjut Kasir</button>
+        <button type="button" id="btnConfirmLeaveKasir" onclick="confirmDiscardAndLeave()" class="h-10 rounded-xl bg-rose-600 text-xs font-extrabold text-white cursor-pointer">Buang &amp; Keluar</button>
       </div>
     </div>
   </div>
@@ -84,12 +122,15 @@
 <script src="assets/js/navigation.js"></script>
 <script>
   const user = requireAuth();
-  const MAX_RENDER = 20;
+  const PAGE_STEP = 20;
+  const PENDING_TX_KEY = 'medtrack_pending_checkout_v1';
+
+  let visibleLimit = PAGE_STEP;
   let catalogData = [];
-  // Format cart: { [id]: { qty: number, error_count: 0 | 1 | 2 } }
   let cart = {};
   let searchTimer = null;
   let isSubmitting = false;
+  let pendingTargetHref = 'beranda.html';
 
   const params = new URLSearchParams(window.location.search);
   let activeTab = (params.get('tab') || 'ALL').toUpperCase();
@@ -97,17 +138,33 @@
   if (user) {
     document.getElementById('kasirTitle').textContent = `Kasir (${user.nama_profil})`;
 
+    const hasCartItems = () => Object.keys(cart).length > 0;
+
     initMobileNavigation({
       onBackGuard: () => {
-        if (Object.keys(cart).length > 0) {
-          document.getElementById('discardCartModal').classList.remove('hidden');
+        if (hasCartItems()) {
+          pendingTargetHref = 'beranda.html';
+          openAppModal('discardCartModal');
           return true;
         }
         return false;
       }
     });
 
-    loadAppData().then(data => {
+    protectUnsavedChanges(hasCartItems, (targetHref) => {
+      pendingTargetHref = targetHref;
+      openAppModal('discardCartModal');
+    });
+
+    checkExistingPendingCheckout();
+
+    loadAppData({
+      endpoint: 'getCatalog',
+      onRevalidated: (fresh) => {
+        catalogData = fresh.obat || [];
+        renderCatalog();
+      }
+    }).then(data => {
       catalogData = data.obat || [];
       setCategoryTab(activeTab);
     }).catch(err => showToast(err.message, 'error'));
@@ -115,14 +172,21 @@
 
   function handleBackFromKasir() {
     if (Object.keys(cart).length > 0) {
-      document.getElementById('discardCartModal').classList.remove('hidden');
+      pendingTargetHref = 'beranda.html';
+      openAppModal('discardCartModal');
     } else {
       window.location.replace('beranda.html');
     }
   }
 
+  function confirmDiscardAndLeave() {
+    cart = {};
+    window.location.replace(pendingTargetHref || 'beranda.html');
+  }
+
   function setCategoryTab(tab) {
     activeTab = tab;
+    visibleLimit = PAGE_STEP;
     document.getElementById('tabAll').className = `px-3 py-1 rounded-xl text-[11px] font-bold cursor-pointer ${tab === 'ALL' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'}`;
     document.getElementById('tabObat').className = `px-3 py-1 rounded-xl text-[11px] font-bold cursor-pointer ${tab === 'OBAT' ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-600'}`;
     document.getElementById('tabLayanan').className = `px-3 py-1 rounded-xl text-[11px] font-bold cursor-pointer ${tab === 'LAYANAN' ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-600'}`;
@@ -132,6 +196,7 @@
   function onSearchInput() {
     const val = document.getElementById('searchObat').value;
     document.getElementById('btnClearSearch').classList.toggle('hidden', val.length === 0);
+    visibleLimit = PAGE_STEP;
     clearTimeout(searchTimer);
     searchTimer = setTimeout(renderCatalog, 120);
   }
@@ -139,6 +204,12 @@
   function clearSearch() {
     document.getElementById('searchObat').value = '';
     document.getElementById('btnClearSearch').classList.add('hidden');
+    visibleLimit = PAGE_STEP;
+    renderCatalog();
+  }
+
+  function loadMoreCatalog() {
+    visibleLimit += PAGE_STEP;
     renderCatalog();
   }
 
@@ -159,7 +230,7 @@
       return String(o.nama).toLowerCase().includes(q) || String(o.rak).toLowerCase().includes(q);
     });
 
-    const visibleItems = matched.slice(0, MAX_RENDER);
+    const visibleItems = matched.slice(0, visibleLimit);
     document.getElementById('infoLimitBadge').textContent = `${visibleItems.length} / ${matched.length}`;
 
     if (visibleItems.length === 0) {
@@ -194,7 +265,6 @@
         ? `<span class="text-rose-600 font-extrabold">Rp 0 (Gagal Alat 2x · Gratis)</span>`
         : `<span class="text-teal-700 font-extrabold">${formatRupiah(o.harga)}</span>`;
 
-      // Pemilih kondisi error alat khusus item LAYANAN yang sudah masuk keranjang
       const toolErrorSelector = (isLayanan && qty > 0) ? `
         <div class="mt-2.5 pt-2 border-t border-slate-100">
           <span class="block text-[10px] font-bold text-slate-500 mb-1.5">Status Alat Pengecekan:</span>
@@ -224,17 +294,20 @@
               <p class="text-xs mt-0.5">${displayPrice}</p>
             </div>
             <div class="flex items-center gap-2 shrink-0">
-              ${qty > 0 ? `<button type="button" onclick="ubahQty('${escapeHTML(o.id)}', -1)" class="w-8 h-8 rounded-xl bg-slate-100 font-extrabold cursor-pointer">-</button>
+              ${qty > 0 ? `<button type="button" onclick="ubahQty('${escapeHTML(o.id)}', -1)" aria-label="Kurangi jumlah ${escapeHTML(o.nama)}" class="w-8 h-8 rounded-xl bg-slate-100 font-extrabold cursor-pointer">-</button>
               <span class="text-xs font-extrabold w-4 text-center">${qty}</span>` : ''}
-              <button type="button" ${disabled ? 'disabled' : ''} onclick="ubahQty('${escapeHTML(o.id)}', 1)" class="w-8 h-8 rounded-xl bg-teal-600 disabled:bg-slate-300 text-white font-extrabold cursor-pointer">+</button>
+              <button type="button" ${disabled ? 'disabled' : ''} onclick="ubahQty('${escapeHTML(o.id)}', 1)" aria-label="Tambah ${escapeHTML(o.nama)}" class="w-8 h-8 rounded-xl bg-teal-600 disabled:bg-slate-300 text-white font-extrabold cursor-pointer">+</button>
             </div>
           </div>
           ${toolErrorSelector}
         </div>`;
     }).join('');
 
-    if (matched.length > MAX_RENDER) {
-      html += `<p class="text-center text-[11px] text-slate-400 py-2">Menampilkan 20 dari ${matched.length} item. Gunakan pencarian untuk item spesifik.</p>`;
+    if (matched.length > visibleLimit) {
+      html += `
+        <button type="button" onclick="loadMoreCatalog()" class="w-full py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-teal-700 hover:bg-teal-50 cursor-pointer">
+          Muat Lebih Banyak (${matched.length - visibleLimit} item tersisa)
+        </button>`;
     }
 
     document.getElementById('catalogContainer').innerHTML = html;
@@ -269,20 +342,30 @@
     renderCatalog();
   }
 
-  function updateSummary() {
-    let totalQty = 0, totalHarga = 0, hasFailedTool = false;
+  function calculateCartSummary() {
+    let totalQty = 0, totalHarga = 0, hasFailedTool = false, breakdown = [];
     Object.entries(cart).forEach(([id, entry]) => {
       const item = catalogData.find(o => String(o.id) === String(id));
       if (item) {
         totalQty += entry.qty;
         const isLayanan = item.tipe === 'LAYANAN';
-        if (isLayanan && (entry.error_count || 0) >= 2) {
-          hasFailedTool = true;
-        } else {
-          totalHarga += Number(item.harga) * entry.qty;
-        }
+        const isFailed = isLayanan && (entry.error_count || 0) >= 2;
+        const subtotal = isFailed ? 0 : Number(item.harga) * entry.qty;
+        if (isFailed) hasFailedTool = true;
+        totalHarga += subtotal;
+        breakdown.push({
+          nama: item.nama,
+          qty: entry.qty,
+          subtotal,
+          note: isLayanan ? (isFailed ? 'Gagal Alat 2x (Rp 0)' : (entry.error_count === 1 ? '1x Error Alat' : 'Normal')) : ''
+        });
       }
     });
+    return { totalQty, totalHarga, hasFailedTool, breakdown };
+  }
+
+  function updateSummary() {
+    const { totalQty, totalHarga, hasFailedTool } = calculateCartSummary();
 
     document.getElementById('totalQtyText').textContent = totalQty;
     document.getElementById('totalPriceText').textContent = formatRupiah(totalHarga);
@@ -295,12 +378,104 @@
       if (totalQty > 0 && totalHarga === 0 && hasFailedTool) {
         metodeEl.disabled = true;
         btnEl.className = 'w-full h-10 rounded-xl bg-rose-600 text-white text-xs font-extrabold cursor-pointer';
-        btnEl.innerHTML = '<i class="fa-solid fa-file-medical mr-1.5"></i> Simpan Log Gagal Alat (Rp 0)';
+        btnEl.innerHTML = '<i class="fa-solid fa-file-medical mr-1.5"></i> Tinjau Log Gagal Alat (Rp 0)';
       } else {
         metodeEl.disabled = false;
         btnEl.className = 'w-full h-10 rounded-xl bg-teal-600 disabled:bg-slate-300 text-white text-xs font-extrabold cursor-pointer';
-        btnEl.innerHTML = '<i class="fa-solid fa-check mr-1.5"></i> Selesaikan Transaksi';
+        btnEl.innerHTML = '<i class="fa-solid fa-receipt mr-1.5"></i> Tinjau &amp; Selesaikan';
       }
+    }
+  }
+
+  function openCheckoutReviewModal() {
+    const { totalQty, totalHarga, hasFailedTool, breakdown } = calculateCartSummary();
+    if (totalQty === 0) return;
+
+    const metodeLabel = (totalHarga === 0 && hasFailedTool)
+      ? 'Gratis (Error Alat)'
+      : document.getElementById('metodeBayar').value;
+
+    document.getElementById('reviewMetodeText').textContent = metodeLabel;
+    document.getElementById('reviewTotalText').textContent = formatRupiah(totalHarga);
+    document.getElementById('reviewItemsList').innerHTML = breakdown.map(b => `
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <span class="font-bold text-slate-800">${b.qty}x ${escapeHTML(b.nama)}</span>
+          ${b.note ? `<span class="block text-[10px] text-sky-700">${escapeHTML(b.note)}</span>` : ''}
+        </div>
+        <strong class="font-extrabold text-slate-900 shrink-0">${formatRupiah(b.subtotal)}</strong>
+      </div>
+    `).join('');
+
+    openAppModal('reviewCheckoutModal');
+  }
+
+  function savePendingCheckout(pendingObj) {
+    try {
+      localStorage.setItem(PENDING_TX_KEY, JSON.stringify(pendingObj));
+    } catch (e) {}
+  }
+
+  function clearPendingCheckout() {
+    localStorage.removeItem(PENDING_TX_KEY);
+    document.getElementById('pendingRecoveryBanner').classList.add('hidden');
+  }
+
+  function checkExistingPendingCheckout() {
+    try {
+      const raw = localStorage.getItem(PENDING_TX_KEY);
+      if (!raw) return;
+      const pending = JSON.parse(raw);
+      if (!pending || !pending.idempotency_key || (Date.now() - pending.created_at > 24 * 3600 * 1000)) {
+        clearPendingCheckout();
+        return;
+      }
+      document.getElementById('pendingRecoveryText').textContent =
+        `${pending.items.length} jenis item (${pending.metode}) menunggu konfirmasi server.`;
+      document.getElementById('pendingRecoveryBanner').classList.remove('hidden');
+    } catch (e) {
+      clearPendingCheckout();
+    }
+  }
+
+  function dismissPendingCheckout() {
+    clearPendingCheckout();
+    showToast('Log transaksi tertunda dibersihkan.', 'info');
+  }
+
+  async function recoverPendingCheckout() {
+    const raw = localStorage.getItem(PENDING_TX_KEY);
+    if (!raw) return;
+    const pending = JSON.parse(raw);
+    const btn = document.getElementById('btnRetryPending');
+    btn.disabled = true;
+    btn.textContent = 'Memeriksa status...';
+
+    try {
+      const statusRes = await apiGet('checkTxStatus', { idempotency_key: pending.idempotency_key });
+      if (statusRes && statusRes.found && statusRes.transaction) {
+        clearPendingCheckout();
+        invalidateDataCache();
+        showToast(`Transaksi ternyata sudah masuk (${statusRes.transaction.id_nota})!`, 'success');
+        setTimeout(() => window.location.replace('beranda.html'), 900);
+        return;
+      }
+
+      const res = await apiPost({
+        action: 'checkout',
+        idempotency_key: pending.idempotency_key,
+        metode: pending.metode,
+        items: pending.items
+      });
+
+      clearPendingCheckout();
+      invalidateDataCache();
+      showToast(`Pemulihan berhasil! Nota ${res.id_nota} tersimpan.`, 'success');
+      setTimeout(() => window.location.replace('beranda.html'), 900);
+    } catch (err) {
+      btn.disabled = false;
+      btn.textContent = 'Periksa / Kirim Ulang';
+      showToast(err.message || 'Masih gagal terhubung ke server.', 'error');
     }
   }
 
@@ -314,24 +489,38 @@
     if (itemsArray.length === 0) return;
 
     isSubmitting = true;
-    const btn = document.getElementById('btnBayar');
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Memverifikasi & Menyimpan...';
+    const confirmBtn = document.getElementById('btnConfirmSaveTx');
+    const mainBtn = document.getElementById('btnBayar');
+    confirmBtn.disabled = true;
+    mainBtn.disabled = true;
+    confirmBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Menyimpan ke Server...';
 
-    if (!window._checkoutIdempotencyKey) {
-      window._checkoutIdempotencyKey = 'IDEMP-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
-    }
+    // Pertahankan idempotency key di localStorage selama status akhir belum diketahui (TRX-001)
+    let existingPending = null;
+    try { existingPending = JSON.parse(localStorage.getItem(PENDING_TX_KEY) || 'null'); } catch (e) {}
+
+    const idempotencyKey = (existingPending && existingPending.idempotency_key)
+      ? existingPending.idempotency_key
+      : ('IDEMP-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8));
+
+    const metode = document.getElementById('metodeBayar').value;
+    savePendingCheckout({
+      idempotency_key: idempotencyKey,
+      metode,
+      items: itemsArray,
+      created_at: Date.now()
+    });
 
     try {
       const res = await apiPost({
         action: 'checkout',
-        idempotency_key: window._checkoutIdempotencyKey,
-        metode: document.getElementById('metodeBayar').value,
+        idempotency_key: idempotencyKey,
+        metode,
         items: itemsArray
       });
 
       cart = {};
-      window._checkoutIdempotencyKey = null;
+      clearPendingCheckout();
       invalidateDataCache();
 
       if (res.status_transaksi === 'GAGAL_ALAT') {
@@ -342,9 +531,11 @@
       setTimeout(() => window.location.replace('beranda.html'), 800);
     } catch (err) {
       isSubmitting = false;
-      btn.disabled = false;
-      btn.innerHTML = '<i class="fa-solid fa-check mr-1.5"></i> Coba Simpan Ulang';
-      showToast(err.message || 'Gagal menyimpan transaksi. Periksa koneksi.', 'error');
+      confirmBtn.disabled = false;
+      mainBtn.disabled = false;
+      confirmBtn.innerHTML = '<i class="fa-solid fa-rotate-right mr-1.5"></i> Kirim Ulang (Key Sama)';
+      checkExistingPendingCheckout();
+      showToast(err.message || 'Koneksi terputus. Tekan Kirim Ulang agar tidak nota ganda.', 'error');
     }
   }
 </script>

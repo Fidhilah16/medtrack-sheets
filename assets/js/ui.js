@@ -12,19 +12,23 @@ function escapeHTML(str) {
 }
 
 /**
- * Mengambil tanggal hari ini dalam format YYYY-MM-DD sesuai zona waktu Asia/Jakarta (WIB).
+ * Mengambil tanggal hari ini dalam format YYYY-MM-DD sesuai zona waktu Asia/Jakarta (WIB)
+ * menggunakan offset deterministik UTC+7 sebagai fallback agar tidak meleset di browser lama.
  */
 function getTodayWIB() {
   try {
-    return new Intl.DateTimeFormat('en-CA', {
+    const formatted = new Intl.DateTimeFormat('en-CA', {
       timeZone: 'Asia/Jakarta',
       year: 'numeric',
       month: '2-digit',
       day: '2-digit'
     }).format(new Date());
-  } catch (e) {
-    return new Date().toISOString().slice(0, 10);
-  }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(formatted)) {
+      return formatted;
+    }
+  } catch (e) {}
+  const wibDate = new Date(Date.now() + 7 * 3600 * 1000);
+  return wibDate.toISOString().slice(0, 10);
 }
 
 /**
@@ -42,6 +46,8 @@ function showToast(message, type = 'info') {
   if (!toast) {
     toast = document.createElement('div');
     toast.id = 'medtrackToast';
+    toast.setAttribute('role', 'status');
+    toast.setAttribute('aria-live', 'polite');
     const shell = document.querySelector('.mobile-shell') || document.body;
     shell.appendChild(toast);
   }
@@ -59,7 +65,7 @@ function showToast(message, type = 'info') {
   clearTimeout(window._toastTimer);
   window._toastTimer = setTimeout(() => {
     toast.style.opacity = '0';
-  }, 2600);
+  }, 2800);
 }
 
 /**
@@ -80,7 +86,7 @@ function renderTopHeader(user) {
   if (!headerEl || !user) return;
   headerEl.innerHTML = `
     <div class="flex items-center gap-3 min-w-0">
-      <img src="${escapeHTML(user.avatar)}" alt="Profil" class="w-10 h-10 rounded-full bg-teal-50 border border-teal-200 shrink-0 object-contain" />
+      <img src="${escapeHTML(user.avatar)}" alt="Foto profil ${escapeHTML(user.nama_profil)}" class="w-10 h-10 rounded-full bg-teal-50 border border-teal-200 shrink-0 object-contain" />
       <div class="min-w-0">
         <p class="text-[10px] font-medium text-slate-400 leading-tight">Halo, Selamat Bertugas</p>
         <h2 class="text-sm font-extrabold text-slate-900 truncate leading-snug">
@@ -89,7 +95,7 @@ function renderTopHeader(user) {
         <p class="text-[11px] font-medium text-slate-400 truncate leading-tight mt-0.5">${escapeHTML(user.role)}</p>
       </div>
     </div>
-    <button type="button" onclick="confirmLogoutDialog()" title="Keluar Akun" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 flex items-center justify-center shrink-0 cursor-pointer transition">
+    <button type="button" onclick="confirmLogoutDialog()" aria-label="Keluar dari akun" title="Keluar Akun" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 flex items-center justify-center shrink-0 cursor-pointer transition">
       <i class="fa-solid fa-right-from-bracket text-xs"></i>
     </button>
   `;
@@ -108,7 +114,7 @@ function renderBottomNav(activePage) {
     { id: 'laporan', label: 'Laporan', icon: 'fa-chart-pie', href: 'laporan.html' }
   ];
   navEl.innerHTML = menus.map(m => `
-    <a href="${m.href}" class="flex flex-col items-center gap-1 ${activePage === m.id ? 'text-teal-600 font-extrabold' : 'text-slate-400 font-semibold hover:text-slate-600'}">
+    <a href="${m.href}" aria-current="${activePage === m.id ? 'page' : 'false'}" class="flex flex-col items-center gap-1 py-1 px-2 ${activePage === m.id ? 'text-teal-600 font-extrabold' : 'text-slate-400 font-semibold hover:text-slate-600'}">
       <i class="fa-solid ${m.icon} text-base"></i>
       <span class="text-[10px]">${m.label}</span>
     </a>
